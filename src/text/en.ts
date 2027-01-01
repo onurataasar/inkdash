@@ -138,6 +138,21 @@ export const en = {
     pdfFailed: 'The PDF file could not be opened. Choose “Text only” in the reading settings to read its text.',
   },
 
+  look: {
+    label: 'Lookup', up: 'Look up', web: 'Search the web',
+    busy: (word: string) => `Looking up “${word}”…`,
+    none: (word: string) => `Nothing found for “${word}”.`,
+    failed: 'The lookup did not work. Check your connection.', again: 'Try again',
+    more: (site: string) => `More on ${site}`,
+  },
+
+  sound: {
+    title: 'Ambient sounds', hintKey: 'Ambient sounds (O)',
+    names: { rain: 'Rain', fire: 'Fireplace', cafe: 'Café', waves: 'Waves', wind: 'Wind', noise: 'Soft noise' },
+    volume: 'Volume', mix: 'Mix', off: 'Turn off',
+    hint: 'Pick one, or two to mix. They play while you read and fade out when you stop. Press O to turn them on or off.',
+  },
+
   find: {
     short: 'Type at least two letters.',
     first: (n: number) => `First ${n} matches`,

@@ -37,6 +37,8 @@ export interface Desktop {
   installUpdate(): void;
   /** Opens a web or mail address outside the app. */
   openLink(url: string): void;
+  /** Gets an address of Wikipedia or Wiktionary; null when the page does not exist. */
+  lookUp(url: string): Promise<string | null>;
   /** Calls back with book files that were opened with the app in the system. */
   onOpenFile(open: (name: string, data: Uint8Array) => void): void;
   /** Gets Project Gutenberg's list ready and returns its length. */

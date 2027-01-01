@@ -18,6 +18,9 @@ import { End } from './End';
 import { readAgain } from '../core/import';
 import { FindPanel } from './FindPanel';
 import { Lightbox } from './Lightbox';
+import { Lookup, Picked, useSelection, type Ask } from './Lookup';
+import { SoundPanel, useSounds } from './SoundPanel';
+import { bookLanguage, canLookUp, clean } from '../core/lookup';
 import { Minimap } from './Minimap';
 import { typing } from './keys';
 import { pageOfWord, type Numbers } from './pages';
@@ -58,7 +61,7 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
   const [raw, setContent] = useState<BookContent | null>(null);
   const [failed, setFailed] = useState(false);
   const [mode, setMode] = useState<Mode>(startMode);
-  const [panel, setPanel] = useState<'toc' | 'settings' | 'find' | null>(null);
+  const [panel, setPanel] = useState<'toc' | 'settings' | 'find' | 'sound' | null>(null);
   const [playing, setPlaying] = useState(false);
   const [place, setPlace] = useState<Place>(startWord === undefined ? { word: book.position, page: book.page } : { word: startWord });
   /** Changes when something other than the mode itself moved the place. */
@@ -187,11 +190,23 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
   useEffect(() => { since.current = place.word; }, [origin]);
   useEffect(() => { if (origin && Math.abs(place.word - since.current) > 400) setOrigin(null); }, [origin, place.word]);
 
+  // Words looked up outside the book, only when the reader asks.
+  const [picked, unpick] = useSelection((w) => !!words && sentenceStart(words, w) === w);
+  const [looked, setLooked] = useState<Ask | null>(null);
+  const language = useMemo(() => (raw ? bookLanguage(raw, book.lang, t.code) : t.code), [raw, book.lang]);
+  const look = () => {
+    if (picked) { if (canLookUp(picked.text)) { setLooked(picked); unpick(); } return; }
+    if (shownMode !== 'fast' || !words) return;
+    setPlaying(false);
+    const text = clean(words.text[place.word] ?? ''), r = document.querySelector('.stage .word')?.getBoundingClientRect();
+    if (text && r) setLooked({ text, inside: sentenceStart(words, place.word) !== place.word, x: (r.left + r.right) / 2, top: r.top, bottom: r.bottom });
+  };
+
   const canFast = !!words && words.text.length > 0;
   const shownMode: Mode = canFast ? mode : 'page';
   const scanned = !!content && content.words === 0;
   const original = book.format === 'pdf' && (settings.pdfView === 'original' || scanned);
-  const show = (name: 'toc' | 'settings' | 'find') => { setPlaying(false); setPanel((x) => (x === name ? null : name)); };
+  const show = (name: 'toc' | 'settings' | 'find' | 'sound') => { setPlaying(false); setPanel((x) => (x === name ? null : name)); };
   const swap = useCallback((m: Mode) => { setPlaying(false); setLanded(false); setGentle(false); setMode(m); setJump((j) => j + 1); }, []);
 
   // A pause opens the page with the sentence marked. Reading goes on from the start of that sentence.
@@ -236,11 +251,13 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
     return () => { removeEventListener('keydown', key, true); removeEventListener('keyup', up, true); off(); };
   }, [landed]);
 
+  useSounds(settings, panel === 'sound' ? 'always' : ended || !raw ? 'no' : shownMode === 'page' ? 'awhile' : playing ? 'always' : 'no');
+
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (document.querySelector('dialog[open]')) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); if (!scanned) { setPlaying(false); setPanel('find'); } return; }
-      if (e.key === 'Escape' && (panel || note)) { setPanel(null); setNote(null); return; }
+      if (e.key === 'Escape' && (panel || note || looked || picked)) { setPanel(null); setNote(null); setLooked(null); unpick(); return; }
       if (typing(e)) return;
       if (e.key === 'Escape') {
         if (document.fullscreenElement) void document.exitFullscreen();
@@ -252,6 +269,8 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
       else if (e.key === 's' || e.key === 'S') { if (!e.repeat) keep('sentence'); }
       else if (e.key === 'b' || e.key === 'B') { if (!e.repeat) bookmark(); }
       else if ((e.key === 'p' || e.key === 'P') && shownMode === 'fast') change({ showPage: !settings.showPage });
+      else if (e.key === 'l' || e.key === 'L') look();
+      else if (e.key === 'o' || e.key === 'O') { if (settings.sounds.length) change({ soundOn: !settings.soundOn }); else show('sound'); }
       else if (e.key === 'n' || e.key === 'N') change({ minimap: !settings.minimap });
       else if ((e.key === 't' || e.key === 'T') && shownMode === 'fast') change({ keepText: !settings.keepText });
       else if (e.key === 'F11' || e.key === 'f' || e.key === 'F') {
@@ -318,6 +337,7 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
               <button className="icon" aria-label={t.read.saveSentence} title={t.read.saveSentenceHint} aria-pressed={isKept('sentence')} onPointerDown={(e) => e.preventDefault()} onClick={() => keep('sentence')}><Icon name="quote" /></button>
               <button className="icon" data-do="bookmark" aria-label={t.read.bookmark} title={t.read.bookmarkHint} aria-pressed={isMarked()} onClick={bookmark}><Icon name="bookmark" /></button>
             </>}
+            <button className="icon" aria-label={t.sound.title} title={t.sound.hintKey} aria-pressed={settings.soundOn} aria-expanded={panel === 'sound'} onClick={() => show('sound')}><Icon name="sound" /></button>
             <button className="icon" data-do="settings" aria-label={t.read.settings} title={t.read.settingsHint} aria-expanded={panel === 'settings'} onClick={() => show('settings')}><b aria-hidden="true">Aa</b></button>
             <button className="icon" aria-label={t.read.full} title={t.read.fullHint} onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}><Icon name="full" /></button>
           </div>
@@ -355,6 +375,9 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
           <p lang={book.lang}>{note.text}</p>
           {note.word !== undefined && <button className="link" onClick={() => { setNote(null); leap(note.word!); }}>{t.read.toNote}</button>}
         </aside></>}
+      {picked && !looked && !panel && <Picked ask={picked} look={look} />}
+      {looked && <Lookup ask={looked} lang={language} close={() => setLooked(null)} />}
+      {panel === 'sound' && <SoundPanel settings={settings} change={change} />}
       {ended && <End book={book} saved={notes.filter((n) => n.kind === 'sentence').length} next={next} open={openNext} close={close} stay={() => setEnded(false)}
         again={() => { setEnded(false); setOrigin(null); jumpTo(book.start ?? 0); }} />}
       {picture && <Lightbox src={picture} close={() => setPicture('')} />}

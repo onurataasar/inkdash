@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { STORE_METHODS } from './api';
 import { WatchedFolder } from './folder';
 import { Gutenberg } from './gutenberg';
+import { getLookup } from './lookup';
 import { FileStore } from './store';
 import { setUpUpdates } from './updates';
 
@@ -22,8 +23,8 @@ const ownBar = process.platform !== 'darwin';
 let controls = { color: '#421a29', symbolColor: '#f8e4e4', height: 60 };
 // Books belong to a profile. There is one local profile until accounts exist.
 const store = new FileStore(path.join(app.getPath('userData'), 'profiles', 'local'));
-const free = new Gutenberg(path.join(app.getPath('userData'), 'gutenberg', 'catalog.csv.gz'),
-  `Inkdash/${app.getVersion()} (+https://github.com/onurataasar/inkdash)`, undefined, process.env.INKDASH_GUTENBERG);
+const agent = `Inkdash/${app.getVersion()} (+https://github.com/onurataasar/inkdash)`;
+const free = new Gutenberg(path.join(app.getPath('userData'), 'gutenberg', 'catalog.csv.gz'), agent, undefined, process.env.INKDASH_GUTENBERG);
 // The path stays out of the synced settings: it belongs to this computer, and only the folder dialog can set it.
 const folder = new WatchedFolder(path.join(app.getPath('userData'), 'folder.json'), (name, data) => win?.webContents.send('folder:file', name, data));
 const boundsFile = path.join(app.getPath('userData'), 'window.json');
@@ -102,6 +103,7 @@ else {
     });
     ipcMain.on('file:ready', () => { pageReady = true; openFiles([]); });
     ipcMain.on('link', (_e, url: unknown) => { if (typeof url === 'string' && /^(?:https?:\/\/|mailto:)/i.test(url)) void shell.openExternal(url); });
+    ipcMain.handle('lookup', (_e, url: unknown) => getLookup(url, agent));
     ipcMain.handle('free:prepare', () => free.prepare());
     ipcMain.handle('free:search', (_e, query: string) => free.search(query));
     ipcMain.handle('free:shelves', () => free.shelves());

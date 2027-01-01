@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('desktop', {
   autoUpdate: (on: boolean) => ipcRenderer.send('update:auto', on),
   installUpdate: () => ipcRenderer.send('update:install'),
   openLink: (url: string) => ipcRenderer.send('link', url),
+  lookUp: (url: string) => ipcRenderer.invoke('lookup', url),
   onOpenFile: (open: (name: string, data: Uint8Array) => void) => {
     ipcRenderer.removeAllListeners('file:open');
     ipcRenderer.on('file:open', (_e, name: string, data: Uint8Array) => open(name, data));

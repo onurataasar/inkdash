@@ -12,6 +12,7 @@ mkdirSync('dist/licences', { recursive: true });
 for (const font of ['gabarito', 'atkinson-hyperlegible-next', 'newsreader', 'literata', 'eb-garamond', 'lora', 'inter', 'lexend', 'opendyslexic']) {
   cpSync(`node_modules/${font === 'opendyslexic' ? '@fontsource' : '@fontsource-variable'}/${font}/LICENSE`, `dist/licences/${font}.txt`);
 }
+cpSync('src/sounds/CREDITS.md', 'dist/licences/sounds.md');
 for (const name of ['main', 'preload']) {
   await build({
     entryPoints: [`electron/${name}.ts`], outfile: `dist-electron/${name}.cjs`,

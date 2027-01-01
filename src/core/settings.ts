@@ -1,4 +1,5 @@
 import type { Language } from '../text';
+import type { Sound } from './sounds';
 
 export const THEMES = ['inkdash', 'press', 'marker', 'paper', 'night'] as const;
 /** Reading fonts that come with the app. 'serif' and 'sans' are the names version 0.1 saved. */
@@ -46,6 +47,11 @@ export interface Settings {
   pageFont: string;
   /** Font of the word in fast mode, in the same form. */
   fastFont: string;
+  /** Ambient sounds: one, or a mix of two. They stay chosen while they are off. */
+  sounds: Sound[];
+  soundOn: boolean;
+  soundVolume: number;
+  soundMix: number;
   /** Keep the text around the word visible while it plays. */
   keepText: boolean;
   pageTurn: 'book' | 'off';
@@ -58,7 +64,7 @@ export interface Settings {
   sort: 'recent' | 'added' | 'title' | 'author';
 }
 export const DEFAULTS: Settings = {
-  language: 'auto', theme: 'inkdash', openIn: 'fast', wpm: 300, chunk: 1, highlight: 'letter', fastScale: 1, wordX: 0.5, wordY: 0.42, showPage: false, autoUpdate: true, finishedRemoved: 0, pauses: true, minimap: true, ramp: true, smartPace: true, landing: 'page',
+  sounds: [], soundOn: false, soundVolume: 0.6, soundMix: 0.5, language: 'auto', theme: 'inkdash', openIn: 'fast', wpm: 300, chunk: 1, highlight: 'letter', fastScale: 1, wordX: 0.5, wordY: 0.42, showPage: false, autoUpdate: true, finishedRemoved: 0, pauses: true, minimap: true, ramp: true, smartPace: true, landing: 'page',
   pageSize: 21, pageFont: 'serif', fastFont: 'display', keepText: true, pageTurn: 'book', lineHeight: 1.55, columns: 'auto', pdfView: 'original', sort: 'recent',
 };
 export const PAGE_SIZE = { min: 15, max: 34 };

@@ -132,6 +132,21 @@ export const tr: Text = {
     pdfFailed: 'PDF dosyası açılamadı. Metnini okumak için okuma ayarlarından “Yalnızca metin” seçeneğini seç.',
   },
 
+  look: {
+    label: 'Anlamı', up: 'Anlamına bak', web: 'Web’de ara',
+    busy: (word) => `“${word}” aranıyor…`,
+    none: (word) => `“${word}” için bir şey bulunamadı.`,
+    failed: 'Arama yapılamadı. Bağlantını kontrol et.', again: 'Tekrar dene',
+    more: (site) => `Devamı: ${site === 'Wikipedia' ? 'Vikipedi' : 'Vikisözlük'}`,
+  },
+
+  sound: {
+    title: 'Ortam sesleri', hintKey: 'Ortam sesleri (O)',
+    names: { rain: 'Yağmur', fire: 'Şömine', cafe: 'Kafe', waves: 'Dalgalar', wind: 'Rüzgâr', noise: 'Yumuşak uğultu' },
+    volume: 'Ses düzeyi', mix: 'Karışım', off: 'Kapat',
+    hint: 'Birini seç ya da ikisini karıştır. Okurken çalar, durunca yavaşça susar. Açıp kapatmak için O tuşuna bas.',
+  },
+
   find: {
     short: 'En az iki harf yaz.',
     first: (n) => `İlk ${n} sonuç`,

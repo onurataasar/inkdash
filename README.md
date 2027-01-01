@@ -2,7 +2,7 @@
 
 A desktop ebook reader built for reading fast. Add EPUB, PDF and TXT files to your library, then read them one to three words at a time with one letter coloured to hold your eye, or as normal pages.
 
-Your books and everything about your reading stay on your computer. There is no account. The app asks GitHub whether there is a newer version, which you can turn off in the settings. If you open Free books, it fetches Project Gutenberg's list of books, the covers of the books you see and the books you add; what you search for stays on your computer.
+Your books and everything about your reading stay on your computer. There is no account. The app asks GitHub whether there is a newer version, which you can turn off in the settings. If you open Free books, it fetches Project Gutenberg's list of books, the covers of the books you see and the books you add; what you search for stays on your computer. Nothing is looked up by itself: only when you press Look up does the selected word go to Wikipedia and Wiktionary, and only Search the web opens your browser with it.
 
 ## Reading
 
@@ -22,6 +22,8 @@ Your books and everything about your reading stay on your computer. There is no 
 | A D | Back or forward word by word (also , and .) | |
 | Page Up, Page Down | Back or forward one page | Turn the page |
 | Mouse wheel | Speed while playing, word by word while paused | Turn the page |
+| L | Look up the word | Look up the selection |
+| O | Ambient sounds on or off | Ambient sounds on or off |
 | N | Show or hide the map of the book | Show or hide the map of the book |
 | T | Keep the text visible while playing | |
 | Ctrl+F | Search in the book | Search in the book |
@@ -37,6 +39,12 @@ Saved sentences and bookmarks of all books are under Saved in the library. Stats
 ## Pace
 
 Fast mode spends more time on hard sentences and less on easy ones, measured against the rest of the same book, so the average stays at the speed you chose. Pausing opens the page with your sentence marked, and playing goes on from the start of that sentence. Both can be changed in the settings.
+
+## Sounds and lookup
+
+Rain, a fireplace, a café, waves, wind and soft noise can play while you read, one at a time or two mixed. They come with the app and fade out when you stop.
+
+Select a word or a name, in the page or in the text below the word, to see its entry in Wiktionary and Wikipedia in the book's language, or to search for it in your browser.
 
 ## Game controllers
 
@@ -79,4 +87,4 @@ Every format is converted to one book model, and a place in a book is a single w
 
 ## Licence
 
-[AGPL-3.0-or-later](LICENSE). Bundled fonts (Gabarito, Atkinson Hyperlegible Next, Newsreader, Literata, EB Garamond, Lora, Inter, Lexend, OpenDyslexic) are under the SIL Open Font License.
+[AGPL-3.0-or-later](LICENSE). Bundled fonts (Gabarito, Atkinson Hyperlegible Next, Newsreader, Literata, EB Garamond, Lora, Inter, Lexend, OpenDyslexic) are under the SIL Open Font License. Where the sounds come from is in [src/sounds/CREDITS.md](src/sounds/CREDITS.md). What the lookup shows is from Wiktionary and Wikipedia, under CC BY-SA.

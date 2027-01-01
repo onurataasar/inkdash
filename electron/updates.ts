@@ -24,5 +24,5 @@ export function setUpUpdates(window: () => BrowserWindow | null) {
     check();
     timer = setInterval(check, HOURS * 3600_000);
   });
-  ipcMain.on('update:install', () => { if (ready) autoUpdater.quitAndInstall(false, true); });
+  ipcMain.on('update:install', () => { if (ready) autoUpdater.quitAndInstall(true, true); });
 }

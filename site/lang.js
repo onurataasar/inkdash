@@ -50,8 +50,8 @@ const LANGS = {
       'Stay in the book': 'Kitaptan kopma',
       'Sounds to read by': 'Okurken ortam sesleri', 'Rain, a fireplace, a café, waves, wind or soft noise. Play one or mix two. They fade out when you stop reading.':
         'Yağmur, şömine, kafe, dalgalar, rüzgâr ya da yumuşak uğultu. Birini çal ya da ikisini karıştır. Okumayı bırakınca yavaşça susarlar.',
-      'Look up a word': 'Kelimenin anlamına bak', 'Select a word or a name to see what Wiktionary and Wikipedia say about it, in the language of the book.':
-        'Bir kelime ya da isim seç, Vikisözlük ve Vikipedi’de onun hakkında yazanları kitabın dilinde gör.',
+      'Look up a word': 'Kelimenin anlamına bak', 'Select a word or a name to see what Wiktionary and Wikipedia say about it. The answer comes in the language of your app when there is one, so with Inkdash in Turkish, an English word gets its Turkish meaning.':
+        'Bir kelime ya da isim seç, Vikisözlük ve Vikipedi’de onun hakkında yazanları gör. Varsa yanıt uygulamanın diliyle gelir: Inkdash Türkçeyken İngilizce bir kelimenin Türkçe anlamını görürsün.',
       'The ambient sounds panel, with rain and a fireplace mixed': 'Ortam sesleri paneli, yağmur ve şömine birlikte açık',
       'A selected word on a page, with buttons to look it up or search the web': 'Sayfada seçilmiş bir kelime, üstünde anlamına bakma ve web’de arama düğmeleri',
 
@@ -90,7 +90,7 @@ const LANGS = {
       ', under the AGPL licence. Bug reports and pull requests are welcome.': ', AGPL lisansıyla açık. Hata bildirimlerini ve katkıları bekleriz.',
 
       'Free to download': 'Ücretsiz indir',
-      'Version 0.7.0, for 64-bit Windows 10 or 11, 123 MB.': 'Sürüm 0.7.0, 64 bit Windows 10 veya 11 için, 123 MB.', 'All versions': 'Tüm sürümler',
+      'Version 1.0.0, for 64-bit Windows 10 or 11, 123 MB.': 'Sürüm 1.0.0, 64 bit Windows 10 veya 11 için, 123 MB.', 'All versions': 'Tüm sürümler',
       'Inkdash is on its way to the Microsoft Store. Until it is there, this installer from GitHub is the one to use.': 'Inkdash yakında Microsoft Store’da. O zamana kadar GitHub’daki bu kurulum dosyasını kullan.',
       'Mac, iPhone and iPad': 'Mac, iPhone ve iPad',
       'Windows may show a blue “Windows protected your PC” warning, because the installer is not signed yet. If you downloaded it from here, choose “More info”, then “Run anyway”.':

@@ -25,7 +25,9 @@ const LANGS = {
       'Inkdash is a free ebook reader for Windows. Open an EPUB, PDF or TXT file and read it a few words at a time, or as ordinary pages.':
         'Inkdash, Windows için ücretsiz bir e-kitap okuyucu. EPUB, PDF ya da TXT dosyanı aç, ister birkaç kelimelik parçalarla ister normal sayfalar halinde oku.',
       'Download for Windows': 'Windows için indir',
-      'Windows 10 or 11, 121 MB': 'Windows 10 veya 11, 121 MB',
+      'Windows 10 or 11, 123 MB': 'Windows 10 veya 11, 123 MB',
+
+      'Coming soon to macOS, iOS and Android.': 'Yakında macOS, iOS ve Android’de.', 'Coming soon': 'Yakında',
 
       'Press M and it is a book again': 'M tuşuna bas, yine kitap olsun',
       'Fast mode and pages share one place, so you can switch in the middle of a sentence. Pages turn like paper, or change at once if you prefer. PDFs can also show their original pages.':
@@ -45,6 +47,14 @@ const LANGS = {
       'A map of the whole book': 'Bütün kitabın haritası', 'The book in miniature runs down the side. Click or drag on it to go anywhere.': 'Kitabın minyatürü yan tarafta durur. Tıkla ya da sürükle, istediğin yere git.',
       'Read with an Xbox controller': 'Xbox kumandasıyla oku', 'Hold the right trigger to read. The harder you press, the faster the words come.': 'Okumak için sağ tetiği basılı tut. Ne kadar sert basarsan kelimeler o kadar hızlı gelir.',
 
+      'Stay in the book': 'Kitaptan kopma',
+      'Sounds to read by': 'Okurken ortam sesleri', 'Rain, a fireplace, a café, waves, wind or soft noise. Play one or mix two. They fade out when you stop reading.':
+        'Yağmur, şömine, kafe, dalgalar, rüzgâr ya da yumuşak uğultu. Birini çal ya da ikisini karıştır. Okumayı bırakınca yavaşça susarlar.',
+      'Look up a word': 'Kelimenin anlamına bak', 'Select a word or a name to see what Wiktionary and Wikipedia say about it, in the language of the book.':
+        'Bir kelime ya da isim seç, Vikisözlük ve Vikipedi’de onun hakkında yazanları kitabın dilinde gör.',
+      'The ambient sounds panel, with rain and a fireplace mixed': 'Ortam sesleri paneli, yağmur ve şömine birlikte açık',
+      'A selected word on a page, with buttons to look it up or search the web': 'Sayfada seçilmiş bir kelime, üstünde anlamına bakma ve web’de arama düğmeleri',
+
       'A library that fills itself': 'Kendi kendine dolan bir kitaplık',
       'Your own files': 'Kendi dosyaların', 'Add EPUB, PDF and TXT files, or open one from Windows with a double-click.': 'EPUB, PDF ve TXT dosyalarını ekle ya da Windows’ta çift tıklayarak aç.',
       'A folder it watches': 'İzlenen klasör', 'Pick a folder, and any book you save there shows up in the library.': 'Bir klasör seç, oraya kaydettiğin her kitap kitaplığına gelsin.',
@@ -63,14 +73,14 @@ const LANGS = {
 
       'Keys to know': 'İşe yarar tuşlar', 'Play or pause': 'Oynat ya da duraklat', 'Back or forward one sentence': 'Bir cümle geri ya da ileri',
       'Faster or slower': 'Daha hızlı ya da yavaş', 'Word by word, at your own pace': 'Kelime kelime, kendi temponda',
-      'Switch between fast mode and pages': 'Hızlı mod ile sayfalar arasında geç', 'Save the sentence': 'Cümleyi kaydet', 'Bookmark this spot': 'Buraya yer imi koy', 'Show or hide the map of the book': 'Kitap haritasını göster ya da gizle', 'Full screen': 'Tam ekran',
+      'Switch between fast mode and pages': 'Hızlı mod ile sayfalar arasında geç', 'Save the sentence': 'Cümleyi kaydet', 'Bookmark this spot': 'Buraya yer imi koy', 'Look up the word': 'Kelimenin anlamına bak', 'Ambient sounds on or off': 'Ortam seslerini aç ya da kapat', 'Show or hide the map of the book': 'Kitap haritasını göster ya da gizle', 'Full screen': 'Tam ekran',
 
       'What you read stays on your computer': 'Okudukların bilgisayarında kalır',
       'There is no account and nothing to sign in to. Your books, your place in them and your stats are kept on your own PC.':
         'Hesap yok, giriş yapmak yok. Kitapların, kaldığın yer ve istatistiklerin kendi bilgisayarında durur.',
       'When it goes online': 'Ne zaman internete bağlanır?',
-      'To ask GitHub whether there is a newer version, which you can turn off, and to fetch lists, covers and books when you open Free books.':
-        'Yeni sürüm olup olmadığını GitHub’a sormak için (kapatabilirsin) ve ücretsiz kitaplar bölümünü açtığında listeleri, kapakları ve kitapları getirmek için.',
+      'To ask GitHub whether there is a newer version, which you can turn off, to fetch lists, covers and books when you open Free books, and to look up a word when you ask for it.':
+        'Yeni sürüm olup olmadığını GitHub’a sormak için (kapatabilirsin), ücretsiz kitaplar bölümünü açtığında listeleri, kapakları ve kitapları getirmek için, bir de istediğinde bir kelimenin anlamına bakmak için.',
       'What it cannot open': 'Neleri açamaz?',
       'Copy-protected (DRM) books. Scanned PDFs with no text in them open as pages only, without fast mode.':
         'Kopya korumalı (DRM) kitapları. İçinde metin olmayan taranmış PDF’ler hızlı mod olmadan, yalnızca sayfa olarak açılır.',
@@ -79,7 +89,7 @@ const LANGS = {
       ', under the AGPL licence. Bug reports and pull requests are welcome.': ', AGPL lisansıyla açık. Hata bildirimlerini ve katkıları bekleriz.',
 
       'Free to download': 'Ücretsiz indir',
-      'Version 0.6.0, for 64-bit Windows 10 or 11, 121 MB.': 'Sürüm 0.6.0, 64 bit Windows 10 veya 11 için, 121 MB.', 'All versions': 'Tüm sürümler',
+      'Version 0.7.0, for 64-bit Windows 10 or 11, 123 MB.': 'Sürüm 0.7.0, 64 bit Windows 10 veya 11 için, 123 MB.', 'All versions': 'Tüm sürümler',
       'Windows may show a blue “Windows protected your PC” warning, because the installer is not signed yet. If you downloaded it from here, choose “More info”, then “Run anyway”.':
         'Kurulum dosyası henüz imzalı olmadığı için Windows mavi bir “Windows kişisel bilgisayarınızı korudu” uyarısı gösterebilir. Dosyayı buradan indirdiysen “Ek bilgi”ye, sonra “Yine de çalıştır”a tıkla.',
       'After that, Inkdash updates itself.': 'Bundan sonra Inkdash kendini günceller.',

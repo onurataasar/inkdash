@@ -53,6 +53,7 @@ else {
 
   void app.whenReady().then(() => {
     if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
+    session.defaultSession.setSpellCheckerLanguages([]); // It would download dictionaries from Google.
     session.defaultSession.setPermissionRequestHandler((_wc, permission, done) => done(permission === 'fullscreen'));
     protocol.handle('app', (req) => {
       const file = path.normalize(path.join(dist, decodeURIComponent(new URL(req.url).pathname)));

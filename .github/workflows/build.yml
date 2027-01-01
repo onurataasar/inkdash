@@ -22,6 +22,7 @@ jobs:
         run: node scripts/smoke.mjs release/win-unpacked/Inkdash.exe
       - name: Build a newer version and update to it
         timeout-minutes: 15
+        shell: bash
         run: |
           npx electron-builder --win --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=release-next
           node scripts/update-test.mjs release release-next

@@ -96,6 +96,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 
 /* Library */
 .library { background: var(--surface); padding-block: clamp(64px, 9vw, 130px) 0; }
+.library .note { margin-bottom: 20px; font-size: 16px; }
 .library figure { margin: 0; overflow: hidden; border-radius: 14px 14px 0 0; background: #2b0f19; }
 .library figure img { width: 100%; }
 .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 4vw; margin-bottom: clamp(36px, 5vw, 64px); }
@@ -120,8 +121,11 @@ kbd { min-width: 44px; height: 42px; padding-inline: 12px; display: inline-grid;
 .end .btn { background: var(--on-accent); color: var(--accent); margin-block: 26px 14px; }
 .end small { display: block; }
 .end h3 { margin: 32px 0 12px; }
-.next { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; }
-.next li { padding: 8px 20px; border: 2px solid currentColor; border-radius: var(--radius-pill); font-weight: 700; }
+.next { display: grid; gap: 14px; list-style: none; }
+.next li { display: grid; grid-template-columns: 40px 1fr; column-gap: 16px; align-items: center; line-height: 1.25; }
+.next svg { grid-row: span 2; width: 40px; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.next strong { align-self: end; } .next span { align-self: start; font-size: 16px; }
+.end .store { margin-top: 20px; max-width: 30em; }
 .end p + p { margin-top: 16px; }
 .end :focus-visible, .what :focus-visible { outline-color: currentColor; }
 footer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding-block: 36px; }

@@ -16,7 +16,7 @@ let jobKey = 0;
 export function App() {
   const [books, setBooks] = useState<BookMeta[] | null>(null);
   const [settings, setAll] = useState<Settings | null>(null);
-  const [open, setOpen] = useState<{ id: string; mode: Mode } | null>(null);
+  const [open, setOpen] = useState<{ id: string; mode: Mode; word?: number } | null>(null);
   const [jobs, setJobs] = useState<ImportJob[]>([]);
   const [notice, setNotice] = useState('');
   const [updateReady, setUpdateReady] = useState('');
@@ -50,7 +50,7 @@ export function App() {
 
   useEffect(() => {
     if (!notice) return;
-    const t = setTimeout(() => setNotice(''), 5000);
+    const t = setTimeout(() => setNotice(''), 3500);
     return () => clearTimeout(t);
   }, [notice]);
 
@@ -97,11 +97,11 @@ export function App() {
   return (
     <>
       {book ? (
-        <Reader key={book.id} book={book} startMode={open.mode} settings={settings} change={change} update={update} close={() => setOpen(null)} />
+        <Reader key={book.id} book={book} startMode={open.mode} startWord={open.word} notify={setNotice} settings={settings} change={change} update={update} close={() => setOpen(null)} />
       ) : (
         <Library books={books} settings={settings} change={change} jobs={jobs} addFiles={addFiles}
           dismiss={(key) => setJobs((j) => j.filter((x) => x.key !== key))}
-          open={(id, mode) => { update(id, { openedAt: Date.now() }); setOpen({ id, mode }); }} update={update} remove={remove} />
+          open={(id, mode, word) => { update(id, { openedAt: Date.now() }); setOpen({ id, mode, word }); }} update={update} remove={remove} />
       )}
       {updateReady && !book && (
         <div className="update" role="status">Inkdash {updateReady} is ready.

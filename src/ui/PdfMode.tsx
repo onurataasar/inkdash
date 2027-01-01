@@ -7,8 +7,8 @@ import { Icon } from './Icon';
 import type { Place } from './Reader';
 
 /** Shows PDF pages as they were made. */
-export function PdfMode({ id, content, place, jump, move }: {
-  id: string; content: BookContent; place: Place; jump: number; move(p: Place, finished?: boolean): void;
+export function PdfMode({ id, content, place, jump, move, turned }: {
+  id: string; content: BookContent; place: Place; jump: number; move(p: Place, finished?: boolean): void; turned(words: number): void;
 }) {
   const starts = content.pageStarts ?? [0];
   const total = starts.length;
@@ -70,6 +70,7 @@ export function PdfMode({ id, content, place, jump, move }: {
 
   const turn = (by: number) => {
     const n = page + by;
+    if (by > 0) turned((starts[n] ?? content.words) - starts[page]);
     if (n >= total) { move({ word: Math.max(0, content.words - 1), page: total - 1 }, true); return; }
     if (n < 0) return;
     setPage(n);

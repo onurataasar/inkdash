@@ -1,6 +1,8 @@
 import type { BookContent, BookMeta } from '../core/model';
 import type { NewBook } from '../core/import';
+import type { Note } from '../core/notes';
 import type { Settings } from '../core/settings';
+import type { Reading } from '../core/stats';
 
 /**
  * Everything the app needs from the machine it runs on. The desktop build
@@ -14,6 +16,11 @@ export interface Store {
   asset(id: string, name: string): Promise<Uint8Array>;
   update(id: string, patch: Partial<BookMeta>): Promise<void>;
   remove(id: string): Promise<void>;
+  notes(id: string): Promise<Note[]>;
+  saveNotes(id: string, notes: Note[]): Promise<void>;
+  /** What was read on each day. */
+  reading(): Promise<Reading>;
+  addReading(day: string, words: number, ms: number): Promise<void>;
   loadSettings(): Promise<Partial<Settings>>;
   saveSettings(settings: Settings): Promise<void>;
 }

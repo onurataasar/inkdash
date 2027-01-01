@@ -30,3 +30,14 @@ it('rejects ids and names that are not its own', async () => {
   await expect(store.asset(id, '../meta.json')).rejects.toThrow();
   await expect(store.add({ ...book, assets: [{ name: '../x.png', data: new Uint8Array() }] })).rejects.toThrow();
 });
+it('adds up reading and keeps notes with their book', async () => {
+  await store.add(book);
+  await Promise.all([store.addReading('2027-01-01', 10, 500), store.addReading('2027-01-01', 5, 250)]);
+  expect(await store.reading()).toEqual({ '2027-01-01': { words: 15, ms: 750 } });
+  await expect(store.addReading('x', 1, 1)).rejects.toThrow();
+  const note = { id: 'n', kind: 'bookmark' as const, from: 0, to: 1, text: 't', chapter: '', createdAt: 1 };
+  await store.saveNotes(id, [note]);
+  expect(await store.notes(id)).toEqual([note]);
+  await store.remove(id);
+  expect(await store.notes(id)).toEqual([]);
+});

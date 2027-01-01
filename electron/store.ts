@@ -1,6 +1,8 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { BookContent, BookMeta } from '../src/core/model';
+import type { Note } from '../src/core/notes';
+import type { Reading } from '../src/core/stats';
 import type { NewBook } from '../src/core/import';
 
 const ID = /^[a-f0-9]{64}$/;
@@ -87,6 +89,27 @@ export class FileStore {
   remove(id: string) {
     const dir = this.dir(id);
     return this.write(() => fs.rm(dir, { recursive: true, force: true }));
+  }
+
+  async notes(id: string): Promise<Note[]> {
+    try { return JSON.parse(await fs.readFile(path.join(this.dir(id), 'notes.json'), 'utf8')); } catch { return []; }
+  }
+  saveNotes(id: string, notes: Note[]) {
+    const file = path.join(this.dir(id), 'notes.json');
+    return this.write(() => writeAtomic(file, JSON.stringify(notes)));
+  }
+
+  async reading(): Promise<Reading> {
+    try { return JSON.parse(await fs.readFile(path.join(this.root, 'reading.json'), 'utf8')); } catch { return {}; }
+  }
+  addReading(day: string, words: number, ms: number) {
+    return this.write(async () => {
+      if (!/^\d{4}-\d\d-\d\d$/.test(day) || !(words >= 0) || !(ms >= 0)) throw new Error('Bad reading entry');
+      const all = await this.reading();
+      const d = all[day] ?? { words: 0, ms: 0 };
+      all[day] = { words: d.words + Math.round(words), ms: d.ms + Math.round(ms) };
+      await writeAtomic(path.join(this.root, 'reading.json'), JSON.stringify(all));
+    });
   }
 
   async loadSettings(): Promise<object> {

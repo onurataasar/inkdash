@@ -8,6 +8,10 @@ import { Icon } from './Icon';
 interface Props {
   id: string; content: BookContent; words: FlatWords; lang?: string; start: number; jump: number; settings: Settings;
   move(word: number, finished?: boolean): void;
+  /** Reports the number of words on a page that was turned forward. */
+  /** Word ranges of saved sentences. */
+  saved?: [number, number][];
+  turned?(words: number): void;
   /** Set beside the fast mode: shows the words from `start` up to here and turns pages by itself. */
   follow?: number;
 }
@@ -16,7 +20,7 @@ type Target = { section: number; to: 'start' | 'end' | number };
 const PAD = 60, PAD_Y = 44, LINE = 2;
 
 /** Lays a section out in CSS columns and shows one screen of them at a time. */
-export function PageMode({ id, content, words, lang, start, jump, settings, move, follow }: Props) {
+export function PageMode({ id, content, words, lang, start, jump, settings, move, turned, saved, follow }: Props) {
   const beside = follow !== undefined;
   const pad = beside ? 36 : PAD, padY = beside ? 30 : PAD_Y;
   const GAP = 2 * pad + LINE;
@@ -80,6 +84,10 @@ export function PageMode({ id, content, words, lang, start, jump, settings, move
   const atEnd = target.section === content.sections.length - 1 && spread >= spreads - 1;
   const turn = (by: 1 | -1) => {
     const next = spread + by;
+    if (by > 0) {
+      const end = section.start + section.words;
+      turned?.(((next < spreads ? wordAt(next) : undefined) ?? end) - (wordAt(spread) ?? end));
+    }
     if (next >= 0 && next < spreads) {
       const word = wordAt(next) ?? section.start;
       setSpread(next);
@@ -117,6 +125,23 @@ export function PageMode({ id, content, words, lang, start, jump, settings, move
     return () => removeEventListener('keydown', key);
   }, [beside]);
   const wheel = useRef(0);
+
+  // Saved sentences are underlined. The highlight covers the spaces as well.
+  useLayoutEffect(() => {
+    const box = flow.current;
+    if (!box) return;
+    const ranges = (saved ?? []).flatMap(([a, b]) => {
+      const first = box.querySelector(`[data-w="${Math.max(a, section.start)}"]`);
+      const last = box.querySelector(`[data-w="${Math.min(b, section.start + section.words) - 1}"]`);
+      if (!first || !last || b <= section.start) return [];
+      const r = new Range();
+      r.setStart(first, 0);
+      r.setEnd(last, last.childNodes.length);
+      return [r];
+    });
+    CSS.highlights.set('saved', new Highlight(...ranges));
+    return () => { CSS.highlights.delete('saved'); };
+  });
 
   const ready = useCallback(() => setImages((n) => n + 1), []);
   // The sentence at the current place is highlighted.

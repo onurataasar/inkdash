@@ -1,8 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import { STORE_METHODS } from './api';
 
-const METHODS = ['list', 'add', 'content', 'original', 'asset', 'update', 'remove', 'loadSettings', 'saveSettings'];
 contextBridge.exposeInMainWorld('store', Object.fromEntries(
-  METHODS.map((m) => [m, (...args: unknown[]) => ipcRenderer.invoke(`store:${m}`, ...args)]),
+  STORE_METHODS.map((m) => [m, (...args: unknown[]) => ipcRenderer.invoke(`store:${m}`, ...args)]),
 ));
 contextBridge.exposeInMainWorld('desktop', {
   frame: (dark: boolean, background: string) => ipcRenderer.send('frame', dark, background),

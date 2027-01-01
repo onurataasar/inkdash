@@ -2,14 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BookMeta } from '../core/model';
 import { formatMinutes, splitAtFocus } from '../core/rsvp';
 import type { Settings } from '../core/settings';
+import type { Note } from '../core/notes';
 import { store } from '../platform';
 import type { ImportJob, Mode, SetSettings } from './App';
 import { Icon, Mark } from './Icon';
+import { NoteList } from './Saved';
 import { SettingsPanel } from './SettingsPanel';
+import { Stats } from './Stats';
 
 interface Props {
   books: BookMeta[]; settings: Settings; change: SetSettings; jobs: ImportJob[];
-  addFiles(files: File[]): void; dismiss(key: number): void; open(id: string, mode: Mode): void;
+  addFiles(files: File[]): void; dismiss(key: number): void; open(id: string, mode: Mode, word?: number): void;
   update(id: string, patch: Partial<BookMeta>): void; remove(id: string): Promise<void>;
 }
 
@@ -98,7 +101,7 @@ function Confirm({ book, done }: { book: BookMeta; done(yes: boolean): void }) {
   return (
     <dialog ref={ref} onClose={() => done(false)} aria-label="Remove book">
       <h2>Remove “{book.title}”?</h2>
-      <p>Your place in the book is removed too. The file you added it from stays where it is.</p>
+      <p>Your place, bookmarks and saved sentences in it are removed too. The file you added it from stays where it is.</p>
       <div className="row end">
         <button className="btn" autoFocus onClick={() => done(false)}>Keep it</button>
         <button className="btn danger" onClick={() => done(true)}>Remove book</button>
@@ -115,6 +118,12 @@ export function Library(p: Props) {
   const [editing, setEditing] = useState<BookMeta | null>(null);
   const [removing, setRemoving] = useState<BookMeta | null>(null);
   const [setup, setSetup] = useState(false);
+  const [view, setView] = useState<'books' | 'saved' | 'stats'>('books');
+  const [notes, setNotes] = useState<Record<string, Note[]>>({});
+  useEffect(() => {
+    if (view !== 'saved') return;
+    void Promise.all(books.map(async (b) => [b.id, await store.notes(b.id)] as const)).then((all) => setNotes(Object.fromEntries(all)));
+  }, [view, books]);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -149,6 +158,12 @@ export function Library(p: Props) {
   }, [books, query, settings.sort]);
 
   const current = useMemo(() => books.filter((b) => b.openedAt && !b.finished).sort((a, b) => b.openedAt! - a.openedAt!)[0], [books]);
+  const savedIn = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase();
+    return books.map((book) => ({
+      book, list: (notes[book.id] ?? []).filter((n) => !q || `${n.text} ${book.title} ${book.author}`.toLocaleLowerCase().includes(q)),
+    })).filter((x) => x.list.length).sort((a, b) => (b.book.openedAt ?? 0) - (a.book.openedAt ?? 0));
+  }, [books, notes, query]);
   const pick = () => input.current?.click();
   const modeOf = (b: BookMeta): Mode => (b.words ? settings.openIn : 'page');
 
@@ -162,15 +177,19 @@ export function Library(p: Props) {
       <header className="band">
         <div className="libbar">
           <h1 className="logo"><Mark />inkdash</h1>
+          {books.length > 0 && <nav className="views" aria-label="Views">
+            {([['books', 'Books'], ['saved', 'Saved'], ['stats', 'Stats']] as const).map(([id, name]) =>
+              <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)}>{name}</button>)}
+          </nav>}
           <button className="icon" aria-label="Settings" title="Settings" aria-expanded={setup} onClick={() => setSetup(!setup)}><Icon name="sliders" /></button>
           {books.length > 0 && <>
-            <label className="search"><Icon name="search" size={18} />
+            {view !== 'stats' && <label className="search"><Icon name="search" size={18} />
               <input type="search" placeholder="Search your library" aria-label="Search your library" value={query} onChange={(e) => setQuery(e.target.value)} />
-            </label>
+            </label>}
             <button className="btn light" onClick={pick}><Icon name="plus" size={18} />Add books</button>
           </>}
         </div>
-        {current && !query && (
+        {view === 'books' && current && !query && (
           <section className="current" aria-label="Current book">
             <Cover book={current} />
             <div>
@@ -201,6 +220,22 @@ export function Library(p: Props) {
           <Flash words={DEMO} />
           <p>Add a book to start reading. Drop EPUB, PDF or TXT files here, or pick them from your computer.</p>
           <button className="btn primary big" onClick={pick}><Icon name="plus" size={18} />Add books</button>
+        </main>
+      ) : view === 'stats' ? (
+        <main><div className="libhead"><h2>Your reading</h2></div><Stats finished={books.filter((b) => b.finished).length} /></main>
+      ) : view === 'saved' ? (
+        <main className="saved">
+          {savedIn.length === 0 && <p className="none">{query ? `Nothing saved matches “${query}”.` : 'While you read, press S to save the sentence or B to bookmark your place. They show up here.'}</p>}
+          {savedIn.map(({ book, list }) => (
+            <section key={book.id}>
+              <h2 lang={book.lang}>{book.title}</h2>
+              <NoteList notes={list} open={(n) => p.open(book.id, modeOf(book), n.from)} remove={(n) => {
+                const left = notes[book.id].filter((x) => x.id !== n.id);
+                setNotes({ ...notes, [book.id]: left });
+                void store.saveNotes(book.id, left);
+              }} />
+            </section>
+          ))}
         </main>
       ) : (
         <main>

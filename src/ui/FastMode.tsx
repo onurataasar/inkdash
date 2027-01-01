@@ -10,6 +10,8 @@ import { PageMode } from './PageMode';
 interface Props {
   id: string; content: BookContent; words: FlatWords; lang?: string; start: number; jump: number; settings: Settings; change: SetSettings;
   progress: ReactNode; playing: boolean; setPlaying(p: boolean): void; move(word: number, finished?: boolean): void;
+  /** Reports words that were shown and for how long. */
+  read(words: number, ms: number): void;
 }
 
 /** First groups after pressing play last longer, so the eye can settle. */
@@ -81,7 +83,7 @@ function Context({ content, from, to, lang, pick, style }: { content: BookConten
   );
 }
 
-export function FastMode({ id, content, words, lang, start, jump, settings, change, progress, playing, setPlaying, move }: Props) {
+export function FastMode({ id, content, words, lang, start, jump, settings, change, progress, playing, setPlaying, move, read }: Props) {
   const last = words.text.length - 1;
   const [at, setAt] = useState(Math.min(start, last));
   const atRef = useRef(at);
@@ -97,8 +99,8 @@ export function FastMode({ id, content, words, lang, start, jump, settings, chan
   };
   useEffect(() => { const w = Math.min(start, last); atRef.current = w; setAt(w); }, [jump]);
 
-  const live = useRef({ settings, pace, move });
-  live.current = { settings, pace, move };
+  const live = useRef({ settings, pace, move, read });
+  live.current = { settings, pace, move, read };
   useEffect(() => {
     if (!playing) return;
     if (atRef.current >= last) { atRef.current = 0; setAt(0); }
@@ -112,7 +114,9 @@ export function FastMode({ id, content, words, lang, start, jump, settings, chan
       const to = chunkEnd(words, from, s.chunk);
       due += p.duration(from, to, s.wpm) * (s.ramp ? RAMP[shown] ?? 1 : 1);
       shown++;
+      const began = performance.now();
       timer = setTimeout(() => {
+        live.current.read(to - from, performance.now() - began);
         if (to > last) { m(last, true); atRef.current = last; setAt(last); setPlaying(false); return; }
         atRef.current = to;
         setAt(to);

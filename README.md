@@ -17,12 +17,16 @@ Your books and everything about your reading stay on your computer. There is no 
 | Up, Down | Faster, slower | Previous or next page |
 | 1, 2, 3 | Words at once | |
 | P | Show the page next to the word | |
+| S | Save the sentence | Save the sentence or selection |
+| B | Bookmark | Bookmark |
 | M | Switch mode | Switch mode |
 | C | Contents | Contents |
 | F | Full screen | Full screen |
 | Esc | Pause, then back to the library | Back to the library |
 
 Copy-protected (DRM) books cannot be opened. Scanned PDFs without text open in Pages only.
+
+Saved sentences and bookmarks of all books are under Saved in the library. Stats shows words, speed and streaks.
 
 ## Themes
 

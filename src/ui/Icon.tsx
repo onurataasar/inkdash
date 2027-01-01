@@ -3,6 +3,7 @@ const PATHS = {
   list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14',
   search: 'M10.5 17a6.5 6.5 0 100-13 6.5 6.5 0 000 13zM20 20l-4.8-4.8', more: 'M5.5 12h.01M12 12h.01M18.5 12h.01',
   minus: 'M5 12h14',
+  bookmark: 'M7 4h10v16l-5-4-5 4z', quote: 'M5 20h14M8 15l8-10 3 2.500-8 10H8z',
   book: 'M4 5h16v14H4zM12 5v14M15 9h2M15 12h2',
   sliders: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5',
   full: 'M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5',

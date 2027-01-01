@@ -2,6 +2,7 @@ import { app, BrowserWindow, Menu, ipcMain, nativeTheme, net, protocol, screen, 
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { STORE_METHODS } from './api';
 import { FileStore } from './store';
 import { setUpUpdates } from './updates';
 
@@ -53,6 +54,7 @@ else {
 
   void app.whenReady().then(() => {
     if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
+    session.defaultSession.setSpellCheckerLanguages([]); // It would download dictionaries from Google.
     session.defaultSession.setPermissionRequestHandler((_wc, permission, done) => done(permission === 'fullscreen'));
     protocol.handle('app', (req) => {
       const file = path.normalize(path.join(dist, decodeURIComponent(new URL(req.url).pathname)));
@@ -61,7 +63,7 @@ else {
     });
 
     const api = store as unknown as Record<string, (...a: unknown[]) => unknown>;
-    for (const m of ['list', 'add', 'content', 'original', 'asset', 'update', 'remove', 'loadSettings', 'saveSettings']) {
+    for (const m of STORE_METHODS) {
       ipcMain.handle(`store:${m}`, (_e, ...args) => api[m](...args));
     }
     ipcMain.on('frame', (_e, dark: unknown, colour: unknown) => {

@@ -12,4 +12,4 @@ Run `npm run typecheck` and `npm test` before you push. Changes to file import s
 2. Translate the texts. Some are small functions, so that each language can put amounts and names where they belong and use its own plurals. Set `name` to the language's own name and `code` to its code, which also picks the format of dates and numbers.
 3. List it in `LANGUAGES` in `src/text/index.ts`.
 
-`npm run typecheck` tells you what is missing. The installer picks the language of Windows by itself; sentences that electron-builder does not have in your language can go in `scripts/installer-text.mjs`.
+`npm run typecheck` tells you what is missing. The installer already comes in many languages and picks the one Windows uses.

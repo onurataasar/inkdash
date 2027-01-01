@@ -14,7 +14,7 @@
     "start": "npm run build && electron .",
     "test": "vitest run",
     "typecheck": "tsc",
-    "dist": "npm run build && node scripts/installer-text.mjs && electron-builder --win"
+    "dist": "npm run build && electron-builder --win"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.1",

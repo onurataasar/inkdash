@@ -121,6 +121,7 @@
     const theme = document.documentElement.dataset.theme, own = LANGS[lang].pictures ? `-${lang}` : '';
     $('book').src = `img/pages-${theme}${own}.webp`;
     $('small').srcset = `img/page-${theme}.webp`;
+    for (const id of ['sounds', 'lookup']) $(id).src = `img/${id}${own}.webp`;
     $('shelf').src = `img/library${own}.webp`;
     $('shelf-small').srcset = `img/library-small${own}.webp`;
   }
@@ -138,7 +139,7 @@
   for (const a of ['aria-label', 'alt']) for (const el of document.querySelectorAll(`[${a}]:not([${a}=""])`)) texts.push([el.getAttribute(a), (x) => el.setAttribute(a, x)]);
   const about = document.querySelector('meta[name=description]');
   texts.push([document.title, (x) => { document.title = x; }], [about.content, (x) => { about.content = x; }]);
-  const same = ['Inkdash', 'GitHub']; // names, the same in every language
+  const same = ['Inkdash', 'GitHub', 'macOS', 'iOS', 'Android']; // names, the same in every language
 
   function speak(to) {
     lang = to;

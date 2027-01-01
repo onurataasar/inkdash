@@ -3,7 +3,8 @@ import { usePad } from './pad';
 
 const Key = ({ kind, b }: { kind: PadKind; b: PadButton }) => <kbd>{padLabel(kind, b)}</kbd>;
 type Row = [buttons: PadButton[] | string, what: string];
-const LISTS: Record<'library' | 'fast' | 'page', Row[]> = {
+const LISTS: Record<'library' | 'fast' | 'page' | 'landed', Row[]> = {
+  landed: [[['rt'], 'Hold to keep reading'], [['down'], 'Keep reading'], [['lb', 'rb'], 'Turn the page'], [['left'], 'Save sentence'], [['right'], 'Library']],
   library: [['D-pad', 'Move'], [['down'], 'Choose'], [['lb', 'rb'], 'Switch view'], [['menu'], 'Settings']],
   fast: [[['rt'], 'Hold to read, press harder for faster'], [['down'], 'Play'], ['◂ ▸', 'Word'], [['lb', 'rb'], 'Sentence'], [['up'], 'Pages'], [['right'], 'Library']],
   page: [[['lb', 'rb'], 'Turn the page'], [['up'], 'Read fast'], [['left'], 'Save sentence'], [['view'], 'Contents'], [['right'], 'Library']],

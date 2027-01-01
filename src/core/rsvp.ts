@@ -25,7 +25,7 @@ export function endsSentence(word: string, next = '', previous = ''): boolean {
 }
 const known = new WeakMap<FlatWords, Uint8Array>();
 /** For each word of a book, whether a sentence ends there. */
-function sentenceEnds(words: FlatWords): Uint8Array {
+export function sentenceEnds(words: FlatWords): Uint8Array {
   let ends = known.get(words);
   if (!ends) {
     const t = words.text;
@@ -106,8 +106,9 @@ export function splitAtFocus(group: string[]): [string, string, string] {
 export class Pace {
   private average: number;
   private ends: Uint8Array;
-  private weight = (i: number) => wordWeight(this.words.text[i], !!this.words.blockEnd[i], !!this.ends[i]);
-  constructor(private words: FlatWords, private pauses: boolean) {
+  private weight = (i: number) => (this.pauses ? wordWeight(this.words.text[i], !!this.words.blockEnd[i], !!this.ends[i]) : 1) * (this.effort?.[i] ?? 1);
+  /** `effort` is the share of time each word gets for its sentence, see sentenceEffort. */
+  constructor(private words: FlatWords, private pauses: boolean, private effort?: Float32Array) {
     this.ends = sentenceEnds(words);
     let sum = 0;
     for (let i = 0; i < words.text.length; i++) sum += this.weight(i);
@@ -115,7 +116,6 @@ export class Pace {
   }
   duration(from: number, to: number, wpm: number): number {
     const per = 60000 / wpm;
-    if (!this.pauses) return per * (to - from);
     let sum = 0;
     for (let i = from; i < to; i++) sum += this.weight(i);
     return (per * sum) / this.average;

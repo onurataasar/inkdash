@@ -32,7 +32,7 @@ export function usePad(): { kind: PadKind; id: string; active: boolean } | null 
 }
 /** Calls back when the trigger goes down or up. */
 export function onGas(changed: (held: boolean) => void): () => void {
-  let held = false;
+  let held = (state?.gas ?? 0) > 0;
   return subscribe(() => { const now = (state?.gas ?? 0) > 0; if (now !== held) { held = now; changed(now); } });
 }
 
@@ -94,7 +94,7 @@ function act(b: PadButton, repeat: boolean) {
   const fast = reader.dataset.mode === 'fast';
   const keys: Partial<Record<PadButton, string>> = fast
     ? { down: ' ', padLeft: 'a', padRight: 'd', padUp: 'ArrowUp', padDown: 'ArrowDown', lb: 'ArrowLeft', rb: 'ArrowRight', lt: 'PageUp' }
-    : { down: 'ArrowRight', padLeft: 'ArrowLeft', padRight: 'ArrowRight', lb: 'ArrowLeft', rb: 'ArrowRight', lt: 'ArrowLeft', rt: 'ArrowRight' };
+    : { down: reader.dataset.landed === 'true' ? ' ' : 'ArrowRight', padLeft: 'ArrowLeft', padRight: 'ArrowRight', lb: 'ArrowLeft', rb: 'ArrowRight', lt: 'ArrowLeft', ...(reader.dataset.landed !== 'true' && { rt: 'ArrowRight' }) };
   const once: Partial<Record<PadButton, string>> = { right: 'Escape', left: 's', up: 'm', view: 'c' };
   if (keys[b]) key(keys[b], repeat);
   else if (repeat) return;
@@ -131,7 +131,8 @@ function poll() {
   const trigger = pad.buttons[PAD.rt]?.value ?? 0, stick = -(pad.axes[3] ?? 0);
   // Triggers that are only on or off read at the saved speed.
   const press = trigger > 0.08 ? (kind === 'nintendo' ? 0.66 : trigger) : stick > 0.25 ? stick : 0;
-  const reading = !layer() && document.querySelector<HTMLElement>('.reader')?.dataset.mode === 'fast';
+  const reader = document.querySelector<HTMLElement>('.reader');
+  const reading = !layer() && (reader?.dataset.mode === 'fast' || reader?.dataset.landed === 'true');
   put({ kind, id: pad.id, active: (state?.active ?? true) || (touched(pad) && !away), gas: reading && !away ? Math.round(press * 20) / 20 : 0 });
   const now = performance.now();
   for (const b of Object.keys(PAD) as PadButton[]) {

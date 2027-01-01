@@ -33,6 +33,10 @@ Copy-protected (DRM) books cannot be opened. Scanned PDFs without text open in P
 
 Saved sentences and bookmarks of all books are under Saved in the library. Stats shows words, speed and streaks.
 
+## Pace
+
+Fast mode spends more time on hard sentences and less on easy ones, measured against the rest of the same book, so the average stays at the speed you chose. Pausing opens the page with your sentence marked, and playing goes on from the start of that sentence. Both can be changed in the settings.
+
 ## Game controllers
 
 Xbox, PlayStation, Switch Pro and 8BitDo controllers work once you press a button on them. Hold the right trigger to read: the harder you press, the faster the words come. The other buttons are shown at the bottom of the window and in the settings, with the names printed on your controller.

@@ -7,12 +7,17 @@ import type { SetSettings } from './App';
 import { BlockView } from './blocks';
 import { Icon } from './Icon';
 import { typing } from './keys';
+import { sentenceEffort } from '../core/effort';
 import { onGas, padState } from './pad';
 import { gasPace } from '../core/pad';
 import { SidePage } from './SidePage';
 
 interface Props {
   id: string; content: BookContent; words: FlatWords; lang?: string; start: number; jump: number; settings: Settings; change: SetSettings;
+  /** Called when the reader pauses. */
+  land(): void;
+  /** Start slowly, after reading on the page. */
+  gentle: boolean;
   progress: ReactNode; playing: boolean; setPlaying(p: boolean): void; move(word: number, finished?: boolean): void;
   /** Reports words that were shown and for how long. */
   read(words: number, ms: number): void;
@@ -20,6 +25,8 @@ interface Props {
 
 /** First groups after pressing play last longer, so the eye can settle. */
 const RAMP = [2, 1.7, 1.45, 1.3, 1.15];
+/** A longer start after reading on the page, over about a sentence. */
+const GENTLE = Array.from({ length: 16 }, (_, i) => 1 + (1 - i / 16) ** 1.5);
 
 /** Word size of the design for 1, 2 and 3 words, before the reader's own scale. */
 const sizeOf = (chunk: number, scale: number) => `calc(var(--word-size-${chunk}) * ${scale})`;
@@ -163,13 +170,17 @@ function Hold({ label, title, act, children }: { label: string; title: string; a
 /** Words on a page of a printed book, for books without pages of their own. */
 const PAGE_WORDS = 250;
 
-export function FastMode({ id, content, words, lang, start, jump, settings, change, progress, playing, setPlaying, move, read }: Props) {
+export function FastMode({ id, content, words, lang, start, jump, settings, change, progress, playing, setPlaying, move, read, land, gentle }: Props) {
   const last = words.text.length - 1;
   const [at, setAt] = useState(Math.min(start, last));
   const atRef = useRef(at);
   const size = settings.chunk;
   const end = chunkEnd(words, at, size);
-  const pace = useMemo(() => new Pace(words, settings.pauses), [words, settings.pauses]);
+  const effort = useMemo(() => (settings.smartPace ? sentenceEffort(words) : undefined), [words, settings.smartPace]);
+  const pace = useMemo(() => new Pace(words, settings.pauses, effort), [words, settings.pauses, effort]);
+  /** Play, or pause by the reader's own hand. */
+  const toggle = () => { if (playing) { setPlaying(false); if (!padState()?.gas) land(); } else setPlaying(true); };
+  const soft = useRef(gentle);
 
   const go = (word: number) => {
     const w = Math.max(0, Math.min(word, last));
@@ -197,7 +208,7 @@ export function FastMode({ id, content, words, lang, start, jump, settings, chan
       const gas = padState()?.gas ?? 0;
       const wpm = gas ? gasPace(gas, s.wpm) : s.wpm;
       setPace(gas ? wpm : 0);
-      due += p.duration(from, to, wpm) * (s.ramp && !gas ? RAMP[shown] ?? 1 : 1);
+      due += p.duration(from, to, wpm) * (gas ? 1 : (soft.current ? GENTLE : s.ramp ? RAMP : [])[shown] ?? 1);
       shown++;
       const began = performance.now();
       timer = setTimeout(() => {
@@ -216,11 +227,11 @@ export function FastMode({ id, content, words, lang, start, jump, settings, chan
     // The screen stays on while words play without a touch of the mouse.
     let awake: WakeLockSentinel | undefined, over = false;
     navigator.wakeLock?.request('screen').then((l) => { if (over) void l.release(); else awake = l; }, () => undefined);
-    return () => { clearTimeout(timer); over = true; void awake?.release(); document.removeEventListener('visibilitychange', hidden); };
+    return () => { soft.current = false; clearTimeout(timer); over = true; void awake?.release(); document.removeEventListener('visibilitychange', hidden); };
   }, [playing, words, last, setPlaying]);
 
   // Holding the trigger of a controller reads, and letting go stops.
-  const pedal = useRef(false);
+  const pedal = useRef(playing && (padState()?.gas ?? 0) > 0);
   const gas = useRef<(held: boolean) => void>(() => undefined);
   gas.current = (held) => {
     if (held) { if (!playing) { pedal.current = true; setPlaying(true); } } else { setPace(0); if (pedal.current) setPlaying(false); pedal.current = false; }
@@ -259,7 +270,7 @@ export function FastMode({ id, content, words, lang, start, jump, settings, chan
   keys.current = (e) => {
     if (typing(e)) return;
     const act: Record<string, () => void> = {
-      ' ': () => setPlaying(!playing), ArrowLeft: () => go(previousSentence(words, atRef.current)), ArrowRight: () => go(nextSentence(words, atRef.current)),
+      ' ': toggle, ArrowLeft: () => go(previousSentence(words, atRef.current)), ArrowRight: () => go(nextSentence(words, atRef.current)),
       ArrowUp: () => speed(WPM_STEP), ArrowDown: () => speed(-WPM_STEP),
       PageUp: () => turnPage(-1), PageDown: () => turnPage(1), a: () => nudge(-1), d: () => nudge(1), ',': () => nudge(-1), '.': () => nudge(1),
       1: () => change({ chunk: 1 }), 2: () => change({ chunk: 2 }), 3: () => change({ chunk: 3 }),
@@ -341,7 +352,7 @@ export function FastMode({ id, content, words, lang, start, jump, settings, chan
   return (
     <main className="fast">
       <div className="split" data-page={settings.showPage} onWheel={scroll}>
-        <div className="space" ref={space} data-dragging={!!drag} onClick={() => { if (!dragged.current) setPlaying(!playing); dragged.current = false; }}
+        <div className="space" ref={space} data-dragging={!!drag} onClick={() => { if (!dragged.current) toggle(); dragged.current = false; }}
           style={{ '--top': `${top}px`, '--left': `${(x - side) * 100}%`, '--right': `${(1 - x - side) * 100}%` } as React.CSSProperties}>
           <div className="stack" ref={stack} onPointerDown={grab} data-testid="stack">
             <div className="ghost" lang={lang}>{(!showContext || below) && text(at - size, at)}</div>
@@ -363,7 +374,7 @@ export function FastMode({ id, content, words, lang, start, jump, settings, chan
             <button className="icon" aria-label="Back one page" title="Back one page (Page Up)" onClick={() => turnPage(-1)}><Icon name="pageBack" size={22} /></button>
             <button className="icon" aria-label="Back one sentence" title="Back one sentence (Left)" onClick={() => go(previousSentence(words, atRef.current))}><Icon name="back" size={22} /></button>
             <Hold label="Back one step" title={`Back ${size === 1 ? 'one word' : `${size} words`} (A). Hold to keep going.`} act={() => nudge(-1)}><Icon name="stepBack" size={22} /></Hold>
-            <button className="play" aria-label={playing ? 'Pause' : 'Play'} title="Play or pause (Space)" onClick={() => setPlaying(!playing)}><Icon name={playing ? 'pause' : 'play'} size={24} /></button>
+            <button className="play" aria-label={playing ? 'Pause' : 'Play'} title="Play or pause (Space)" onClick={toggle}><Icon name={playing ? 'pause' : 'play'} size={24} /></button>
             <Hold label="Forward one step" title={`Forward ${size === 1 ? 'one word' : `${size} words`} (D). Hold to keep going.`} act={() => nudge(1)}><Icon name="stepNext" size={22} /></Hold>
             <button className="icon" aria-label="Forward one sentence" title="Forward one sentence (Right)" onClick={() => go(nextSentence(words, atRef.current))}><Icon name="next" size={22} /></button>
             <button className="icon" aria-label="Forward one page" title="Forward one page (Page Down)" onClick={() => turnPage(1)}><Icon name="pageNext" size={22} /></button>

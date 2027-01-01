@@ -4,7 +4,8 @@ import { Finder, type Match } from '../core/find';
 import { chapterName } from '../core/text';
 import { chapterEnd, countWords, flattenWords, sectionAt, tocAt, type BookContent, type BookMeta } from '../core/model';
 import { pageOf } from '../core/pdf-text';
-import { formatMinutes } from '../core/rsvp';
+import { formatMinutes, sentenceStart } from '../core/rsvp';
+import { onGas } from './pad';
 import type { Settings } from '../core/settings';
 import { makeNote, sentenceRange, toggleNote, wordBeforeReaction, type Note } from '../core/notes';
 import { dayKey, pageTime } from '../core/stats';
@@ -187,7 +188,49 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
   const scanned = !!content && content.words === 0;
   const original = book.format === 'pdf' && (settings.pdfView === 'original' || scanned);
   const show = (name: 'toc' | 'settings' | 'find') => { setPlaying(false); setPanel((x) => (x === name ? null : name)); };
-  const swap = useCallback((m: Mode) => { setPlaying(false); setMode(m); setJump((j) => j + 1); }, []);
+  const swap = useCallback((m: Mode) => { setPlaying(false); setLanded(false); setGentle(false); setMode(m); setJump((j) => j + 1); }, []);
+
+  // A pause opens the page with the sentence marked. Reading goes on from the start of that sentence.
+  const [landed, setLanded] = useState(false);
+  const [gentle, setGentle] = useState(false);
+  const land = () => { if (settings.landing !== 'page' || settings.showPage) return; swap('page'); setLanded(true); spot.current = place.word; };
+  // Leafing to other pages and back brings the marked sentence back.
+  const spot = useRef(0);
+  const left = useRef(false);
+  useEffect(() => {
+    if (!landed) { left.current = false; return; }
+    const here = spot.current >= open[0] && spot.current < open[1];
+    if (!here) { left.current = true; return; }
+    if (!left.current) return;
+    left.current = false;
+    // The page sets its own first word as the place right after it opens.
+    const t = setTimeout(() => moveWord(spot.current));
+    return () => clearTimeout(t);
+  }, [open, landed]);
+  const resume = () => {
+    if (!words) return;
+    swap('fast');
+    moveWord(sentenceStart(words, place.word));
+    setGentle(true);
+    setPlaying(true);
+  };
+  const resumeRef = useRef(resume);
+  resumeRef.current = resume;
+  useEffect(() => {
+    if (!landed) return;
+    // Before the page's own keys, where Space turns the page.
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== ' ' || e.shiftKey || typing(e)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat) resumeRef.current();
+    };
+    const up = (e: KeyboardEvent) => { if (e.key === ' ') e.preventDefault(); };
+    addEventListener('keydown', key, true);
+    addEventListener('keyup', up, true);
+    const off = onGas((held) => { if (held) resumeRef.current(); });
+    return () => { removeEventListener('keydown', key, true); removeEventListener('keyup', up, true); off(); };
+  }, [landed]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -247,7 +290,7 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
   );
 
   return (
-    <div className="reader" data-playing={playing} data-mode={shownMode} onClickCapture={follow}>
+    <div className="reader" data-playing={playing} data-mode={shownMode} data-landed={landed} onClickCapture={follow}>
       <header className="bar-top">
         <div className="side"><button className="btn back" title="Back to library (Esc)" aria-label="Back to library" onClick={close}><Icon name="back" size={22} /><span>Library</span></button></div>
         <div className="titles">
@@ -274,19 +317,20 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
           </div>
           {shownMode === 'fast'
             ? <button className="btn swap" aria-label="Switch to pages" title="Switch to pages (M)" onClick={() => swap('page')}><Icon name="book" /><span>Pages</span></button>
+            : landed ? <button className="btn primary swap" aria-label="Keep reading fast" title="Goes on from the start of the marked sentence (Space)" onClick={resume}><Icon name="play" /><span>Keep reading</span></button>
             : canFast && <button className="btn primary swap" aria-label="Read fast from here" title="Read fast from here (M)" onClick={() => swap('fast')}><Icon name="play" /><span>Read fast</span></button>}
         </div>
       </header>
 
       {shownMode === 'fast'
         ? <FastMode id={book.id} content={content} words={words} lang={book.lang} start={place.word} jump={jump} settings={settings} change={change}
-            playing={playing} setPlaying={setPlaying} move={moveWord} read={read} progress={progress} />
+            playing={playing} setPlaying={setPlaying} land={land} gentle={gentle} move={moveWord} read={read} progress={progress} />
         : original
           ? <PdfMode id={book.id} content={content} place={place} jump={jump} move={move} turned={turned} />
           : <BookMode id={book.id} content={content} words={words} lang={book.lang} start={place.word} jump={jump} settings={settings} done={at} notes={notes} found={found}
               move={moveWord} turned={turned} shown={shown} numbered={setNumbers} zoom={setPicture} />}
 
-      <PadHints place={shownMode} />
+      <PadHints place={landed ? 'landed' : shownMode} />
       {shownMode === 'page' && <footer className="bar-bottom">{progress}</footer>}
 
       {origin && !playing && !panel && (

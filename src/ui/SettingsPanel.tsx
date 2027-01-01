@@ -61,6 +61,8 @@ export function SettingsPanel({ settings: s, change, mode, pdf, folder, setFolde
         <Check label="Keep the text visible" hint="The text around the word stays on screen while it plays." value={s.keepText} set={(keepText) => change({ keepText })} />
         <Check label="Show the page" hint="The book page stays next to the word and follows along." value={s.showPage} set={(showPage) => change({ showPage })} />
         <Check label="Pause at punctuation" hint="Long words and sentence ends stay longer. The average speed stays as set." value={s.pauses} set={(pauses) => change({ pauses })} />
+        <Check label="Smart pace" hint="Slower in hard sentences, faster in easy ones. The average speed stays as set." value={s.smartPace} set={(smartPace) => change({ smartPace })} />
+        <Pick label="When you pause" value={s.landing} options={[['page', 'Open the page'], ['word', 'Stay on the word']]} set={(landing) => change({ landing })} />
         <Check label="Ease in" hint="Start a little slower each time you press play." value={s.ramp} set={(ramp) => change({ ramp })} />
       </> : mode && <>
         {pdf && <Pick label="PDF pages" value={s.pdfView} options={[['original', 'Original'], ['text', 'Text only']]} set={(pdfView) => change({ pdfView })} />}

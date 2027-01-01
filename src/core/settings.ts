@@ -31,6 +31,10 @@ export interface Settings {
   showPage: boolean;
   pauses: boolean;
   ramp: boolean;
+  /** Slower in hard sentences and faster in easy ones. */
+  smartPace: boolean;
+  /** What a pause in fast mode shows: the page with the sentence marked, or the word. */
+  landing: 'page' | 'word';
   pageSize: number;
   /** An entry of FONTS, or `local:` and the name of a font on this computer. */
   pageFont: string;
@@ -48,7 +52,7 @@ export interface Settings {
   sort: 'recent' | 'added' | 'title' | 'author';
 }
 export const DEFAULTS: Settings = {
-  theme: 'inkdash', openIn: 'fast', wpm: 300, chunk: 1, highlight: 'letter', fastScale: 1, wordX: 0.5, wordY: 0.42, showPage: false, autoUpdate: true, finishedRemoved: 0, pauses: true, ramp: true,
+  theme: 'inkdash', openIn: 'fast', wpm: 300, chunk: 1, highlight: 'letter', fastScale: 1, wordX: 0.5, wordY: 0.42, showPage: false, autoUpdate: true, finishedRemoved: 0, pauses: true, ramp: true, smartPace: true, landing: 'page',
   pageSize: 21, pageFont: 'serif', fastFont: 'display', keepText: true, pageTurn: 'book', lineHeight: 1.55, columns: 'auto', pdfView: 'original', sort: 'recent',
 };
 export const PAGE_SIZE = { min: 15, max: 34 };

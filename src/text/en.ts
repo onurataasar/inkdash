@@ -42,6 +42,7 @@ export const en = {
   zoomOut: 'Zoom out',
 
   lib: {
+    chapter: (name: string) => `Chapter ${name}`,
     views: 'Views', books: 'Books', free: 'Free books', saved: 'Saved', stats: 'Stats',
     search: 'Search your library',
     current: 'Current book',
@@ -144,6 +145,9 @@ export const en = {
     none: (word: string) => `Nothing found for “${word}”.`,
     failed: 'The lookup did not work. Check your connection.', again: 'Try again',
     more: (site: string) => `More on ${site}`,
+    translate: 'Google Translate', only: (language: string) => `Only found in ${language}.`,
+    /** Kinds of words, where the English Wiktionary's names do not do. */
+    kinds: {},
   },
 
   sound: {

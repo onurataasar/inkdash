@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BookMeta } from '../core/model';
 import { formatMinutes, splitAtFocus } from '../core/rsvp';
 import type { Settings } from '../core/settings';
@@ -33,6 +33,11 @@ function timeLeft(b: BookMeta, wpm: number, long = false): string {
   const time = formatMinutes((b.words - b.position) / wpm);
   if (long) return t.timeLeftAt(time, wpm);
   return progressOf(b) ? t.timeLeft(time) : time;
+}
+/** A chapter that is only a number says what it is. */
+function chapterLine(b: BookMeta): string {
+  const name = chapterName(b.chapter!, b.lang).replace(/[.\s]+$/, '');
+  return /^(?:\d+|[IVXLC]+)$/.test(name) ? t.lib.chapter(name) : name;
 }
 const percent = (b: BookMeta) => `${Math.floor(progressOf(b) * 100)}%`;
 
@@ -170,6 +175,20 @@ export function Library(p: Props) {
       book, list: (notes[book.id] ?? []).filter((n) => matches(query, n.text, book.title, book.author)),
     })).filter((x) => x.list.length).sort((a, b) => (b.book.openedAt ?? 0) - (a.book.openedAt ?? 0));
   }, [books, notes, query]);
+  const bar = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = bar.current!;
+    const fit = () => {
+      el.dataset.tight = 'false';
+      const room = el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight);
+      el.dataset.tight = String(el.lastElementChild!.getBoundingClientRect().right > room + 1);
+    };
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    fit();
+    void document.fonts.ready.then(fit);
+    return () => watch.disconnect();
+  }, [view, books.length > 0, t.code]);
   const pick = () => input.current?.click();
   const modeOf = (b: BookMeta): Mode => (b.words ? settings.openIn : 'page');
 
@@ -180,7 +199,7 @@ export function Library(p: Props) {
       onDrop={(e) => { e.preventDefault(); setDrag(0); p.addFiles([...e.dataTransfer.files]); }}>
       <input ref={input} type="file" hidden multiple accept=".epub,.pdf,.txt" data-testid="files"
         onChange={(e) => { p.addFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
-      <header className="libbar">
+      <header className="libbar" ref={bar}>
           <h1 className="logo"><Mark />inkdash</h1>
           {(books.length > 0 || view !== 'books') && <nav className="views" aria-label={t.lib.views}>
             {([['books', t.lib.books], ['free', t.lib.free], ['saved', t.lib.saved], ['stats', t.lib.stats]] as const).map(([id, name]) =>
@@ -191,7 +210,7 @@ export function Library(p: Props) {
             {(view === 'books' || view === 'saved') && <label className="search"><Icon name="search" size={18} />
               <input type="search" placeholder={t.lib.search} aria-label={t.lib.search} value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>}
-            <button className="btn light" onClick={pick}><Icon name="plus" size={18} />{t.addBooks}</button>
+            <button className="btn light" aria-label={t.addBooks} title={t.addBooks} onClick={pick}><Icon name="plus" size={18} /><span>{t.addBooks}</span></button>
           </>}
       </header>
       <div className="scroll" key={view}>
@@ -200,7 +219,8 @@ export function Library(p: Props) {
             <Cover book={current} />
             <div>
               <h2 lang={current.lang}>{current.title}</h2>
-              <p>{[current.chapter && chapterName(current.chapter, current.lang).replace(/[.\s]+$/, ''), timeLeft(current, settings.wpm, true)].filter(Boolean).join('. ')}</p>
+              {current.chapter && <p lang={current.lang}>{chapterLine(current)}</p>}
+              <p>{timeLeft(current, settings.wpm, true)}</p>
               <span className="bar"><i style={{ width: percent(current) }} /></span>
               <div className="row">
                 {current.words > 0 && <button className="btn primary big" onClick={() => p.open(current.id, 'fast')}><Icon name="play" size={22} />{t.keepReadingFast}</button>}

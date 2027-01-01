@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it } from 'vitest';
 import { getLookup } from '../electron/lookup';
-import { bookLanguage, clean, lookUp, readEntry, shorten, turkishStems } from '../src/core/lookup';
+import { bookLanguage, clean, lookUp, readEntry, readTranslations, shorten, turkishStems } from '../src/core/lookup';
 import { levels, pickSound } from '../src/core/sounds';
 import { parseTxt } from '../src/core/txt';
 
@@ -14,7 +14,7 @@ it('explains the word itself when the text has a form of it', async () => {
     asked.push(url);
     if (url.includes('wikipedia')) return '{}';
     return JSON.stringify({ en: [{ partOfSpeech: 'Noun', definitions: url.endsWith('whales') ? [{ definition: form('whale') }] : [{ definition: '' }, { definition: 'Any large <a>cetacean</a>.' }] }] });
-  }, 'Whales', 'en', false);
+  }, 'Whales', 'en', 'en', false);
   expect(found.entry).toMatchObject({ word: 'whale', senses: [{ kind: 'Noun', means: ['Any large cetacean.'] }] });
   expect([found.article, found.articleFirst, asked.length]).toEqual([undefined, false, 3]);
 });
@@ -32,6 +32,52 @@ it('finds the Turkish word below its endings', async () => {
   expect(turkishStems('yürüyordu')).toContain('yürümek');
   expect(turkishStems('kitabı')).toContain('kitap');
   expect(readEntry('<h2>Türkçe</h2>', 'x', 'tr')).toBeUndefined();
+});
+const whale = `==English==
+===Etymology 1===
+====Noun====
+# {{lb|en|...}} A mammal
+=====Translations=====
+{{trans-top|large sea mammal}}
+* Turkic:
+*: Turkish: {{t+|tr|balina}}, {{t|tr|[[deniz]] [[memeli|memelisi]]}}
+* Ukrainian: {{t+|uk|кит|m}}
+{{trans-bottom}}
+{{checktrans-top}}
+* Turkish: {{t-check|tr|yanlış}}, {{t|tr|yanlış}}
+{{trans-bottom}}
+====Verb====
+=====Translations=====
+* Turkish: {{tt+|tr|balina avlamak}}
+==Dutch==
+===Verb===
+* Turkish: {{t|tr|başka}}`;
+it('gives the meaning in the language of the app, whatever the book is in', async () => {
+  const words: Record<string, string> = { whale, see: '==English==\n===Verb===\n* Turkish: {{t+|tr|görmek}}\n===Noun===\n* Turkish: {{t|tr|piskoposluk}}', saw: '==English==\n===Noun===\n* Turkish: {{t+|tr|testere}}' };
+  const get = async (url: string) => {
+    const at = new URL(url), p = at.searchParams, all = p.get('titles')?.split('|') ?? [];
+    if (at.pathname.includes('definition')) {
+      const w = at.pathname.split('/').at(-1)!, d = (definition: string) => ({ definition });
+      return JSON.stringify({ en: { whales: [{ partOfSpeech: 'Noun', definitions: [d(form('whale'))] }], whale: [{ partOfSpeech: 'Noun', definitions: [d('A mammal.')] }], saw: [{ partOfSpeech: 'Noun', definitions: [d('A tool.')] }, { partOfSpeech: 'Verb', definitions: [d(form('see'))] }], forecastle: [{ partOfSpeech: 'Noun', definitions: [d('A deck.')] }] }[w] });
+    }
+    if (at.host === 'tr.wikipedia.org') return JSON.stringify({ query: { pages: [article('Balina', 'Balinalar memelidir.')] } });
+    if (at.host === 'en.wikipedia.org') return JSON.stringify({ query: { pages: [all[0] === 'whales' ? article('Whale', 'Whales are mammals.', { langlinks: [{ title: 'Balina' }] }) : article('Forecastle', 'A deck.')] } });
+    return JSON.stringify({ query: { pages: all.map((title) => (at.host.startsWith('en') && words[title] ? { title, revisions: [{ slots: { main: { content: words[title] } } }] } : { title, missing: true })) } });
+  };
+  expect(await lookUp(get, 'whales', 'en', 'tr')).toMatchObject({ entry: { word: 'whale', lang: 'tr', senses: [{ kind: 'Noun', means: ['balina, deniz memelisi'] }] }, article: { title: 'Balina', lang: 'tr' } });
+  expect((await lookUp(get, 'saw', 'en', 'tr')).entry).toMatchObject({ word: 'saw', senses: [{ means: ['testere'] }, { kind: 'Verb', of: 'see', means: ['görmek'] }] });
+  // No Turkish to be had: the English one, which says that it is.
+  expect(await lookUp(get, 'forecastle', 'en', 'tr')).toMatchObject({ entry: { lang: 'en', senses: [{ means: ['A deck.'] }] }, article: { lang: 'en' } });
+  expect(readTranslations(whale, 'English', 'tr').senses.map((x) => x.means)).toEqual([['balina, deniz memelisi'], ['balina avlamak']]);
+  expect(readEntry('<h2>Türkçe</h2><ol><li>yanlış</li></ol><h2>Almanca</h2><h3>Ad</h3><ol><li>balina</li></ol>', 'Wal', 'de', 'tr')).toMatchObject({ lang: 'tr', senses: [{ means: ['balina'] }] });
+});
+it('explains a Turkish word in English when the app is in English', async () => {
+  const { entry } = await lookUp(async (url) => {
+    const at = new URL(url);
+    if (at.pathname.includes('definition')) return JSON.stringify(decodeURIComponent(at.pathname).endsWith('/kitap') ? { tr: [{ partOfSpeech: 'Noun', definitions: [{ definition: 'book' }] }] } : { az: [] });
+    return JSON.stringify({ query: { pages: (at.searchParams.get('titles') ?? '').split('|').map((title) => (['kitap', 'kitaplar'].includes(title) && at.host.startsWith('en.wikt') ? { title } : { title, missing: true })) } });
+  }, 'kitaplarımızdan', 'tr', 'en');
+  expect(entry).toMatchObject({ word: 'kitap', lang: 'en', senses: [{ means: ['book'] }] });
 });
 it('puts the article first for names, past pages that only list meanings', async () => {
   const found = await lookUp(async (url) => {

@@ -339,7 +339,7 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
             </>}
             <button className="icon" aria-label={t.sound.title} title={t.sound.hintKey} aria-pressed={settings.soundOn} aria-expanded={panel === 'sound'} onClick={() => show('sound')}><Icon name="sound" /></button>
             <button className="icon" data-do="settings" aria-label={t.read.settings} title={t.read.settingsHint} aria-expanded={panel === 'settings'} onClick={() => show('settings')}><b aria-hidden="true">Aa</b></button>
-            <button className="icon" aria-label={t.read.full} title={t.read.fullHint} onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}><Icon name="full" /></button>
+            <button className="icon" data-do="full" aria-label={t.read.full} title={t.read.fullHint} onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}><Icon name="full" /></button>
           </div>
           {shownMode === 'fast'
             ? <button className="btn swap" aria-label={t.read.toPages} title={t.read.toPagesHint} onClick={() => swap('page')}><Icon name="book" /><span>{t.read.pages}</span></button>
@@ -375,7 +375,7 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
           <p lang={book.lang}>{note.text}</p>
           {note.word !== undefined && <button className="link" onClick={() => { setNote(null); leap(note.word!); }}>{t.read.toNote}</button>}
         </aside></>}
-      {picked && !looked && !panel && <Picked ask={picked} look={look} />}
+      {picked && !looked && !panel && <Picked ask={picked} lang={language} look={look} />}
       {looked && <Lookup ask={looked} lang={language} close={() => setLooked(null)} />}
       {panel === 'sound' && <SoundPanel settings={settings} change={change} />}
       {ended && <End book={book} saved={notes.filter((n) => n.kind === 'sentence').length} next={next} open={openNext} close={close} stay={() => setEnded(false)}

@@ -41,7 +41,7 @@ const LANGS = {
       'Pause and the page opens': 'Durdurunca sayfa açılır', 'You land on the sentence you were reading, marked on the page. Press play and it starts that sentence again.':
         'Okuduğun cümle sayfada işaretli olarak karşına çıkar. Oynata bastığında aynı cümlenin başından devam eder.',
       'A map of the whole book': 'Bütün kitabın haritası', 'The book in miniature runs down the side. Click or drag on it to go anywhere.': 'Kitabın minyatürü yan tarafta durur. Tıkla ya da sürükle, istediğin yere git.',
-      'Read with a game controller': 'Oyun koluyla oku', 'Hold the right trigger to read. The harder you press, the faster the words come.': 'Okumak için sağ tetiği basılı tut. Ne kadar sert basarsan kelimeler o kadar hızlı gelir.',
+      'Read with an Xbox controller': 'Xbox koluyla oku', 'Hold the right trigger to read. The harder you press, the faster the words come.': 'Okumak için sağ tetiği basılı tut. Ne kadar sert basarsan kelimeler o kadar hızlı gelir.',
 
       'A library that fills itself': 'Kendi kendine dolan bir kitaplık',
       'Your own files': 'Kendi dosyaların', 'Add EPUB, PDF and TXT files, or open one from Windows with a double-click.': 'EPUB, PDF ve TXT dosyalarını ekle ya da Windows’ta çift tıklayarak aç.',

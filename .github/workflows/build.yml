@@ -27,7 +27,7 @@ jobs:
           npx electron-builder --win --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=release-next
           node scripts/update-test.mjs release release-next
       - name: Build the Microsoft Store package
-        run: npx electron-builder --win --config electron-builder.store.yml --prepackaged release/win-unpacked --publish never -c.directories.output=release-store
+        run: npx electron-builder --win --config electron-builder.store.yml --prepackaged release/win-unpacked --publish never
       - name: Install, use and uninstall the Store package
         timeout-minutes: 15
         run: node scripts/store-test.mjs release-store

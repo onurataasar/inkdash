@@ -9,6 +9,7 @@ On Vercel, import this repository as a new project, set **Root Directory** to `s
 
 ## Keeping it up to date
 - **A new version:** change the version, file size and both download links in `index.html`, and the version and size in `lang.js`. Old links keep working, and installed copies update themselves. Only describe what is in the released version.
+- **Privacy:** `privacy/index.html` has both languages in the page. The Microsoft Store links to it. Change it when the app starts to send or keep something else.
 - **Themes:** `tokens.css` is a copy of `src/tokens.css`.
 - **Screenshots:** `img/` has pictures of versions 0.6.0 and 0.7.0, showing public domain books. A language with `pictures: true` in `lang.js` has its own, such as `library-tr.webp`.
 

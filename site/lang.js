@@ -93,7 +93,7 @@ const LANGS = {
       'Windows may show a blue “Windows protected your PC” warning, because the installer is not signed yet. If you downloaded it from here, choose “More info”, then “Run anyway”.':
         'Kurulum dosyası henüz imzalı olmadığı için Windows mavi bir “Windows kişisel bilgisayarınızı korudu” uyarısı gösterebilir. Dosyayı buradan indirdiysen “Ek bilgi”ye, sonra “Yine de çalıştır”a tıkla.',
       'After that, Inkdash updates itself.': 'Bundan sonra Inkdash kendini günceller.',
-      'Footer': 'Alt menü', 'Source code': 'Kaynak kod', 'Report a problem': 'Sorun bildir', 'Licence': 'Lisans', 'Made by Onur Ata Asar': 'Yapan: Onur Ata Asar',
+      'Footer': 'Alt menü', 'Source code': 'Kaynak kod', 'Report a problem': 'Sorun bildir', 'Privacy': 'Gizlilik', 'Licence': 'Lisans', 'Made by Onur Ata Asar': 'Yapan: Onur Ata Asar',
     },
   },
 };

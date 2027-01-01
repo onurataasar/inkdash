@@ -1,6 +1,7 @@
-# The Microsoft Store copy: npm run dist:store, Windows only.
+# The Microsoft Store copy: npm run dist:store, Windows only, in release-store/
 # Microsoft signs it and updates it, so it is built without a certificate.
 extends: electron-builder.yml
+directories: { output: release-store, buildResources: build }
 win:
   target: [{ target: appx, arch: [x64] }]
   icon: build/icon.ico

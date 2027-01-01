@@ -1,0 +1,76 @@
+import { app, BrowserWindow, Menu, ipcMain, net, protocol, screen, session } from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { FileStore } from './store';
+
+const DEV_URL = process.env.INKDASH_DEV_URL;
+if (process.env.INKDASH_DATA_DIR) app.setPath('userData', process.env.INKDASH_DATA_DIR);
+
+// The page is served from its own origin: file:// pages cannot start module workers.
+protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
+
+const dist = path.join(__dirname, '..', 'dist');
+let win: BrowserWindow | null = null;
+// Books belong to a profile. There is one local profile until accounts exist.
+const store = new FileStore(path.join(app.getPath('userData'), 'profiles', 'local'));
+const boundsFile = path.join(app.getPath('userData'), 'window.json');
+
+function savedBounds() {
+  try {
+    const b = JSON.parse(fs.readFileSync(boundsFile, 'utf8'));
+    const a = screen.getDisplayMatching(b).workArea;
+    const visible = b.x < a.x + a.width - 100 && b.x + b.width > a.x + 100 && b.y >= a.y - 10 && b.y < a.y + a.height - 100;
+    return visible ? b : {};
+  } catch { return {}; }
+}
+
+function createWindow() {
+  const saved = savedBounds();
+  win = new BrowserWindow({
+    width: 1240, height: 820, ...saved, minWidth: 720, minHeight: 540, title: 'Inkdash', show: false,
+    backgroundColor: '#f5f6f8',
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
+  });
+  if (saved.maximized) win.maximize();
+  win.once('ready-to-show', () => win?.show());
+  win.on('close', () => {
+    if (win) fs.writeFileSync(boundsFile, JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() }));
+  });
+  win.on('closed', () => { win = null; });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  void win.loadURL(DEV_URL ?? 'app://reader/index.html');
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus(); });
+
+  void app.whenReady().then(() => {
+    if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
+    session.defaultSession.setPermissionRequestHandler((_wc, permission, done) => done(permission === 'fullscreen'));
+    protocol.handle('app', (req) => {
+      const file = path.normalize(path.join(dist, decodeURIComponent(new URL(req.url).pathname)));
+      if (!file.startsWith(dist + path.sep)) return new Response('Not found', { status: 404 });
+      return net.fetch(pathToFileURL(file).href);
+    });
+
+    const api = store as unknown as Record<string, (...a: unknown[]) => unknown>;
+    for (const m of ['list', 'add', 'content', 'original', 'asset', 'update', 'remove', 'loadSettings', 'saveSettings']) {
+      ipcMain.handle(`store:${m}`, (_e, ...args) => api[m](...args));
+    }
+    createWindow();
+    app.on('activate', () => { if (!win) createWindow(); });
+  });
+
+  app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+  let saved = false;
+  app.on('before-quit', (e) => {
+    if (saved) return;
+    // Let a reading position that was just sent reach the disk.
+    e.preventDefault();
+    saved = true;
+    setTimeout(() => void store.idle().then(() => app.quit()), 50);
+  });
+}

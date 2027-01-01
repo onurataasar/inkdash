@@ -1,0 +1,105 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { BookMeta } from '../core/model';
+import { bookId, readBook } from '../core/import';
+import { ImportError } from '../core/model';
+import { DEFAULTS, type Settings } from '../core/settings';
+import { store } from '../platform';
+import { Library } from './Library';
+import { Reader } from './Reader';
+
+export type Mode = 'fast' | 'page';
+export type SetSettings = (patch: Partial<Settings>) => void;
+export interface ImportJob { key: number; name: string; state: 'waiting' | 'reading' | 'failed'; note?: string }
+
+let jobKey = 0;
+
+export function App() {
+  const [books, setBooks] = useState<BookMeta[] | null>(null);
+  const [settings, setAll] = useState<Settings | null>(null);
+  const [open, setOpen] = useState<{ id: string; mode: Mode } | null>(null);
+  const [jobs, setJobs] = useState<ImportJob[]>([]);
+  const [notice, setNotice] = useState('');
+  const known = useRef<BookMeta[]>([]);
+  const chain = useRef(Promise.resolve());
+  if (books) known.current = books;
+
+  useEffect(() => {
+    void store.list().then(setBooks);
+    void store.loadSettings().then((s) => setAll({ ...DEFAULTS, ...s }));
+  }, []);
+
+  const first = useRef(true);
+  useEffect(() => {
+    if (!settings) return;
+    const dark = matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const root = document.documentElement;
+      root.dataset.theme = settings.theme === 'system' ? (dark.matches ? 'dark' : 'light') : settings.theme;
+      root.dataset.accent = settings.accent;
+    };
+    apply();
+    dark.addEventListener('change', apply);
+    if (first.current) { first.current = false; return () => dark.removeEventListener('change', apply); }
+    const t = setTimeout(() => void store.saveSettings(settings), 250);
+    return () => { clearTimeout(t); dark.removeEventListener('change', apply); };
+  }, [settings]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(''), 5000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  const change = useCallback<SetSettings>((patch) => setAll((s) => s && { ...s, ...patch }), []);
+  const update = useCallback((id: string, patch: Partial<BookMeta>) => {
+    setBooks((list) => list && list.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+    void store.update(id, patch);
+  }, []);
+  const remove = useCallback(async (id: string) => {
+    await store.remove(id);
+    setBooks((list) => list && list.filter((b) => b.id !== id));
+  }, []);
+
+  /** Adds files one at a time; a bad file never stops the others. */
+  const addFiles = useCallback((files: File[]) => {
+    for (const file of files) {
+      const key = ++jobKey;
+      const patch = (p: Partial<ImportJob>) => setJobs((j) => j.map((x) => (x.key === key ? { ...x, ...p } : x)));
+      setJobs((j) => [...j, { key, name: file.name, state: 'waiting' }]);
+      chain.current = chain.current.then(async () => {
+        patch({ state: 'reading' });
+        try {
+          const data = new Uint8Array(await file.arrayBuffer());
+          const id = await bookId(data);
+          const same = known.current.find((b) => b.id === id);
+          if (same) setNotice(`“${same.title}” is already in your library.`);
+          else {
+            const book = await readBook(id, file.name, data, (d, t) => patch({ note: `Page ${d} of ${t}` }));
+            await store.add(book);
+            known.current = [...known.current, book.meta];
+            setBooks((list) => [...(list ?? []), book.meta]);
+          }
+          setJobs((j) => j.filter((x) => x.key !== key));
+        } catch (e) {
+          console.error(e);
+          patch({ state: 'failed', note: e instanceof ImportError ? e.message : 'This file could not be added. It may be damaged, or the disk may be full.' });
+        }
+      });
+    }
+  }, []);
+
+  if (!books || !settings) return null;
+  const book = open && books.find((b) => b.id === open.id);
+  return (
+    <>
+      {book ? (
+        <Reader key={book.id} book={book} startMode={open.mode} settings={settings} change={change} update={update} close={() => setOpen(null)} />
+      ) : (
+        <Library books={books} settings={settings} change={change} jobs={jobs} addFiles={addFiles}
+          dismiss={(key) => setJobs((j) => j.filter((x) => x.key !== key))}
+          open={(id, mode) => { update(id, { openedAt: Date.now() }); setOpen({ id, mode }); }} update={update} remove={remove} />
+      )}
+      <div className="notice" role="status" data-show={!!notice}>{notice}</div>
+    </>
+  );
+}

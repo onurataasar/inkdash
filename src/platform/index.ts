@@ -1,0 +1,24 @@
+import type { BookContent, BookMeta } from '../core/model';
+import type { NewBook } from '../core/import';
+import type { Settings } from '../core/settings';
+
+/**
+ * Everything the app needs from the machine it runs on. The desktop build
+ * implements it with files; a phone build or a synced account adds another.
+ */
+export interface Store {
+  list(): Promise<BookMeta[]>;
+  add(book: NewBook): Promise<void>;
+  content(id: string): Promise<BookContent>;
+  original(id: string): Promise<Uint8Array>;
+  asset(id: string, name: string): Promise<Uint8Array>;
+  update(id: string, patch: Partial<BookMeta>): Promise<void>;
+  remove(id: string): Promise<void>;
+  loadSettings(): Promise<Partial<Settings>>;
+  saveSettings(settings: Settings): Promise<void>;
+}
+
+declare global {
+  interface Window { store: Store }
+}
+export const store: Store = window.store;

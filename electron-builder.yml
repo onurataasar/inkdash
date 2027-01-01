@@ -1,0 +1,15 @@
+# The app's identity lives here and in package.json.
+appId: app.inkdash.desktop
+productName: Inkdash
+directories: { output: release, buildResources: build }
+files: [dist, dist-electron, package.json, '!node_modules']
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  artifactName: Inkdash-Setup-${version}.${ext}
+mac: { target: [dmg], category: public.app-category.books, icon: build/icon.png }
+linux: { target: [AppImage], category: Office, icon: build/icon.png }

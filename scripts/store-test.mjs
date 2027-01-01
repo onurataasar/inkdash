@@ -43,29 +43,35 @@ powershell(`Add-AppxPackage -Path '${appx}'`);
 const [family, where, version] = powershell("$p = Get-AppxPackage | Where-Object { $_.Name -like '*Inkdash*' }; $p.PackageFamilyName; $p.InstallLocation; $p.Version").split(/\r?\n/);
 console.log('Installed', family, version, 'in', where);
 
-// Starts it the way the Start menu does, or by opening a file with it.
-const start = (file) => powershell(`
+// Starts it the way the Start menu does, with a port to look inside.
+const start = () => powershell(`
   Add-Type -TypeDefinition @'
   using System; using System.Runtime.InteropServices;
   [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-  interface IManager {
-    int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string id, [MarshalAs(UnmanagedType.LPWStr)] string args, int options, out uint pid);
-    int ActivateForFile([MarshalAs(UnmanagedType.LPWStr)] string id, IntPtr items, [MarshalAs(UnmanagedType.LPWStr)] string verb, out uint pid);
-  }
+  interface IManager { int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string id, [MarshalAs(UnmanagedType.LPWStr)] string args, int options, out uint pid); }
   [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")] class Manager { }
-  public static class Start {
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)] static extern void SHCreateItemFromParsingName(string path, IntPtr bind, ref Guid id, out IntPtr item);
-    [DllImport("shell32.dll", PreserveSig = false)] static extern void SHCreateShellItemArrayFromShellItem(IntPtr item, ref Guid id, out IntPtr items);
-    public static uint App(string id, string args) { uint pid; Marshal.ThrowExceptionForHR(((IManager)new Manager()).ActivateApplication(id, args, 0, out pid)); return pid; }
-    public static uint File(string id, string path) {
-      var one = new Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"); var many = new Guid("b63ea76d-1f85-456f-a19c-48159efa858b");
-      IntPtr item, items; uint pid;
-      SHCreateItemFromParsingName(path, IntPtr.Zero, ref one, out item); SHCreateShellItemArrayFromShellItem(item, ref many, out items);
-      Marshal.ThrowExceptionForHR(((IManager)new Manager()).ActivateForFile(id, items, "open", out pid)); return pid;
+  public static class Start { public static void App(string id, string args) { uint pid; Marshal.ThrowExceptionForHR(((IManager)new Manager()).ActivateApplication(id, args, 0, out pid)); } }
+'@
+  [Start]::App('${family}!Inkdash', '--remote-debugging-port=9333')`);
+
+// Opens a file the way a double click does, as the kind of file Windows registered for the package.
+const kinds = (ext) => powershell(`
+  (Get-Item 'HKCU:\\Software\\Classes\\.${ext}\\OpenWithProgids').Property | Where-Object { (Get-ItemProperty "HKCU:\\Software\\Classes\\$_\\Application" -ErrorAction SilentlyContinue).AppUserModelID -eq '${family}!Inkdash' }`);
+const openFile = (file, kind) => powershell(`
+  Add-Type -TypeDefinition @'
+  using System; using System.ComponentModel; using System.Runtime.InteropServices;
+  public static class Shell {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct Info {
+      public int size; public uint mask; public IntPtr window; public string verb, file, args, dir; public int show; public IntPtr app, ids; public string kind; public IntPtr key; public uint hot; public IntPtr icon, process;
+    }
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool ShellExecuteExW(ref Info info);
+    public static void Open(string file, string kind) {
+      var i = new Info { mask = 1 | 0x100 | 0x400, file = file, kind = kind, show = 1 }; i.size = Marshal.SizeOf(i);
+      if (!ShellExecuteExW(ref i)) throw new Win32Exception(Marshal.GetLastWin32Error());
     }
   }
 '@
-  ${file ? `[Start]::File('${family}!Inkdash', '${file}')` : `[Start]::App('${family}!Inkdash', '--remote-debugging-port=9333')`}`);
+  [Shell]::Open('${file}', '${kind}')`);
 
 const open = async () => {
   start();
@@ -83,7 +89,7 @@ const open = async () => {
 
 const book = path.join(work, 'from-store.txt');
 writeFileSync(book, 'Six seven eight nine ten.\n');
-const opened = path.join(work, 'double-click.epub.txt');
+const opened = path.join(work, 'double-click.txt');
 writeFileSync(opened, 'Opened from Windows.\n');
 
 {
@@ -93,8 +99,10 @@ writeFileSync(opened, 'Opened from Windows.\n');
   check(await page.evaluate(() => window.desktop.updatesItself) === false, 'its own updater is off');
   await page.setInputFiles('[data-testid=files]', book);
   await page.getByRole('button', { name: 'Open from-store' }).waitFor();
-  start(opened);
-  await page.getByText('double-click.epub', { exact: false }).first().waitFor();
+  const kind = kinds('txt');
+  check(kind && kinds('epub') && kinds('pdf'), 'Windows knows that it opens EPUB, PDF and TXT files');
+  openFile(opened, kind);
+  await page.getByText('double-click').first().waitFor();
   check(true, 'Windows opens a file with it');
   await sleep(2000);
   // Write to a book that came from the normal copy.

@@ -139,7 +139,7 @@
   for (const a of ['aria-label', 'alt']) for (const el of document.querySelectorAll(`[${a}]:not([${a}=""])`)) texts.push([el.getAttribute(a), (x) => el.setAttribute(a, x)]);
   const about = document.querySelector('meta[name=description]');
   texts.push([document.title, (x) => { document.title = x; }], [about.content, (x) => { about.content = x; }]);
-  const same = ['Inkdash', 'GitHub', 'macOS', 'iOS', 'Android']; // names, the same in every language
+  const same = ['Inkdash', 'GitHub', 'Windows', 'Android', 'Microsoft Store', 'App Store', 'Google Play']; // names, the same in every language
 
   function speak(to) {
     lang = to;

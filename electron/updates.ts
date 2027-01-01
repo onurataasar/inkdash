@@ -7,6 +7,7 @@ const HOURS = 6;
  * Looks for a newer release on GitHub at start and every few hours, and
  * downloads it in the background. It is installed when the app closes, or at
  * once when the reader asks for it. Nothing is checked while the setting is off.
+ * The copy from the Microsoft Store never looks: the Store updates it.
  */
 export function setUpUpdates(window: () => BrowserWindow | null) {
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -20,7 +21,7 @@ export function setUpUpdates(window: () => BrowserWindow | null) {
     clearInterval(timer);
     timer = undefined;
     autoUpdater.autoInstallOnAppQuit = on === true;
-    if (on !== true || !app.isPackaged || process.env.INKDASH_NO_UPDATE) return;
+    if (on !== true || !app.isPackaged || process.windowsStore || process.env.INKDASH_NO_UPDATE) return;
     check();
     timer = setInterval(check, HOURS * 3600_000);
   });

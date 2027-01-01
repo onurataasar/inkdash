@@ -99,7 +99,7 @@ export function SettingsPanel({ settings: s, change, mode, pdf, folder, setFolde
           {folder && <button className="btn" onClick={() => void desktop.clearFolder().then(() => setFolder(null))}>{t.set.stopWatching}</button>}
         </div>
       </div>}
-      <Check label={t.set.update} hint={t.set.updateHint} value={s.autoUpdate} set={(autoUpdate) => change({ autoUpdate })} />
+      {desktop.updatesItself && <Check label={t.set.update} hint={t.set.updateHint} value={s.autoUpdate} set={(autoUpdate) => change({ autoUpdate })} />}
     </aside>
   );
 }

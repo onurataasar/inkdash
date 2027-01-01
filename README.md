@@ -68,11 +68,14 @@ npm start          # build and run
 npm test
 npm run typecheck
 npm run dist       # Windows installer, in release/
+npm run dist:store # Microsoft Store package, in release-store/ (on Windows)
 ```
 
 No keys or environment files are needed.
 
 To release, raise the version in `package.json`, then publish a release on GitHub with a new tag such as `v0.3.0`, or push the tag. GitHub builds the installer and attaches it, and installed copies update themselves from there.
+
+The Microsoft Store has a copy of its own, set up in `electron-builder.store.yml`. It has no updater, because the Store updates it. Every build makes the package as `inkdash-store`, to be uploaded in Partner Center by hand. The Store does not take versions that start with 0. Windows keeps what this copy saves in the package's own folder and deletes it when the app is uninstalled. Where the normal copy already has a library, both copies use that one, and it stays.
 
 | Folder | What is in it |
 | --- | --- |

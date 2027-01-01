@@ -20,6 +20,12 @@ jobs:
       - run: npm run dist -- --publish never
       - name: Start the packaged app
         run: node scripts/smoke.mjs release/win-unpacked/Inkdash.exe
+      - name: Resize, maximize and fill the screen
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "Kept the resolution" }
+          node scripts/window-test.mjs release/win-unpacked/Inkdash.exe
       - name: Build a newer version and update to it
         timeout-minutes: 15
         shell: bash

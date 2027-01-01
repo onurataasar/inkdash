@@ -49,10 +49,20 @@ export function App() {
   useLayoutEffect(() => {
     const bar = (navigator as { windowControlsOverlay?: EventTarget & { visible: boolean; getTitlebarAreaRect(): DOMRect } }).windowControlsOverlay;
     if (!bar) return;
-    const fit = () => document.documentElement.style.setProperty('--controls', `${bar.visible ? Math.max(0, innerWidth - bar.getTitlebarAreaRect().right) : 0}px`);
-    fit();
-    bar.addEventListener('geometrychange', fit);
-    return () => bar.removeEventListener('geometrychange', fit);
+    // While the window changes size, its width and the title bar's can be from before and after. So this looks again a little
+    // later, and never leaves less room than the three buttons need: 46 points each, whatever the zoom.
+    let shown = bar.visible, later = 0;
+    const fit = () => {
+      shown ||= bar.visible;
+      const room = Math.max(138, Math.min(260, innerWidth - bar.getTitlebarAreaRect().right));
+      document.documentElement.style.setProperty('--controls', `${shown && !document.fullscreenElement ? room : 0}px`);
+    };
+    const look = () => { fit(); clearTimeout(later); later = window.setTimeout(fit, 250); };
+    look();
+    bar.addEventListener('geometrychange', look);
+    addEventListener('resize', look);
+    document.addEventListener('fullscreenchange', look);
+    return () => { clearTimeout(later); bar.removeEventListener('geometrychange', look); removeEventListener('resize', look); document.removeEventListener('fullscreenchange', look); };
   }, []);
   const auto = settings?.autoUpdate;
   useEffect(() => { if (auto !== undefined) desktop.autoUpdate(auto); }, [auto]);

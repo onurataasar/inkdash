@@ -78,6 +78,7 @@ export function SettingsPanel({ settings: s, change, mode, pdf, folder, setFolde
           <Pick label="Two pages" value={s.columns} options={[['auto', 'When wide'], ['one', 'Never']]} set={(columns) => change({ columns })} />
         </>}
       </>}
+      {mode && <Check label="Map of the book" hint="The book in miniature at the side. Click or drag on it to move. Press N to show or hide it." value={s.minimap} set={(minimap) => change({ minimap })} />}
       <PadList mode={mode} />
       <h2>App</h2>
       <div className="field"><span>Theme</span>

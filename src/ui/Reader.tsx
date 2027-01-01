@@ -18,6 +18,7 @@ import { End } from './End';
 import { readAgain } from '../core/import';
 import { FindPanel } from './FindPanel';
 import { Lightbox } from './Lightbox';
+import { Minimap } from './Minimap';
 import { typing } from './keys';
 import { pageOfWord, type Numbers } from './pages';
 import { PadHints } from './PadHints';
@@ -80,6 +81,8 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
   const choice = book.contents ?? (raw && made.length >= 2 && (book.format === 'txt' || (made.length > raw.toc.length && poorContents(raw))) ? 'text' : 'book');
   const content = useMemo(() => raw && (choice === 'text' ? { ...raw, toc: made } : raw), [raw, made, choice]);
   const [query, setQuery] = useState('');
+  /** Where the last search matched, for the map. */
+  const [hits, setHits] = useState<number[]>([]);
   const [found, setFound] = useState<Match | null>(null);
   const finder = useMemo(() => (raw && panel === 'find' ? new Finder(raw) : null), [raw, panel === 'find']);
   const [numbers, setNumbers] = useState<Numbers>([]);
@@ -248,6 +251,7 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
       else if (e.key === 's' || e.key === 'S') { if (!e.repeat) keep('sentence'); }
       else if (e.key === 'b' || e.key === 'B') { if (!e.repeat) bookmark(); }
       else if ((e.key === 'p' || e.key === 'P') && shownMode === 'fast') change({ showPage: !settings.showPage });
+      else if (e.key === 'n' || e.key === 'N') change({ minimap: !settings.minimap });
       else if ((e.key === 't' || e.key === 'T') && shownMode === 'fast') change({ keepText: !settings.keepText });
       else if (e.key === 'F11' || e.key === 'f' || e.key === 'F') {
         e.preventDefault();
@@ -264,6 +268,8 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
   }
   if (!content || !words) return <div className="reader" />;
 
+  const mapped = settings.minimap && content.words > 0;
+  const pageWords = (n: number): [number, number] => [content.pageStarts?.[n] ?? 0, content.pageStarts?.[n + 1] ?? content.words];
   const entry = tocAt(content, place.word);
   const pages = content.pageStarts?.length ?? 1;
   const at = scanned ? (place.page ?? 0) / Math.max(1, pages - 1) : place.word / Math.max(1, content.words - 1);
@@ -290,7 +296,7 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
   );
 
   return (
-    <div className="reader" data-playing={playing} data-mode={shownMode} data-landed={landed} onClickCapture={follow}>
+    <div className="reader" data-playing={playing} data-mode={shownMode} data-landed={landed} data-map={mapped} onClickCapture={follow}>
       <header className="bar-top">
         <div className="side"><button className="btn back" title="Back to library (Esc)" aria-label="Back to library" onClick={close}><Icon name="back" size={22} /><span>Library</span></button></div>
         <div className="titles">
@@ -330,6 +336,10 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
           : <BookMode id={book.id} content={content} words={words} lang={book.lang} start={place.word} jump={jump} settings={settings} done={at} notes={notes} found={found}
               move={moveWord} turned={turned} shown={shown} numbered={setNumbers} zoom={setPicture} />}
 
+      {mapped && <Minimap content={content} place={place.word} notes={notes} hits={hits} theme={settings.theme} lang={book.lang}
+        open={shownMode === 'fast' ? [marked[0], marked[1]] : original ? pageWords(place.page ?? 0) : open}
+        about={(word) => ({ chapter: chapterName(content.toc[tocAt(content, word)]?.title ?? '', book.lang), page: pageLabel(word), text: `${words.text.slice(sentenceStart(words, word), sentenceStart(words, word) + 18).join(' ')}…` })}
+        jump={(word, first) => { setPlaying(false); if (first) setOrigin((o) => o ?? place); jumpTo(word); }} />}
       <PadHints place={landed ? 'landed' : shownMode} />
       {shownMode === 'page' && <footer className="bar-bottom">{progress}</footer>}
 
@@ -348,7 +358,7 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
       {ended && <End book={book} saved={notes.filter((n) => n.kind === 'sentence').length} next={next} open={openNext} close={close} stay={() => setEnded(false)}
         again={() => { setEnded(false); setOrigin(null); jumpTo(book.start ?? 0); }} />}
       {picture && <Lightbox src={picture} close={() => setPicture('')} />}
-      {panel === 'find' && finder && <FindPanel finder={finder} query={query} setQuery={(q) => { setQuery(q); setFound(null); }} page={pageLabel} open={(m) => { setFound(m); leap(m.word); }} />}
+      {panel === 'find' && finder && <FindPanel finder={finder} query={query} setQuery={(q) => { setQuery(q); setFound(null); }} page={pageLabel} open={(m) => { setFound(m); leap(m.word); }} matched={setHits} />}
       {panel === 'toc' && (
         <aside className="panel contents" aria-label="Contents">
           <div className="seg" role="group" aria-label="List">

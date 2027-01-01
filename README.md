@@ -22,6 +22,7 @@ Your books and everything about your reading stay on your computer. There is no 
 | A D | Back or forward word by word (also , and .) | |
 | Page Up, Page Down | Back or forward one page | Turn the page |
 | Mouse wheel | Speed while playing, word by word while paused | Turn the page |
+| N | Show or hide the map of the book | Show or hide the map of the book |
 | T | Keep the text visible while playing | |
 | Ctrl+F | Search in the book | Search in the book |
 | M | Switch mode | Switch mode |

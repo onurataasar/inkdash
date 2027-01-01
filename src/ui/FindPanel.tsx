@@ -1,13 +1,14 @@
-import { useDeferredValue, useMemo, useRef } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef } from 'react';
 import type { Finder, Match } from '../core/find';
 import { Icon } from './Icon';
 
 /** Search in the book. Enter opens the first match. */
-export function FindPanel({ finder, query, setQuery, page, open }: {
-  finder: Finder; query: string; setQuery(q: string): void; page(word: number): string; open(m: Match): void;
+export function FindPanel({ finder, query, setQuery, page, open, matched }: {
+  finder: Finder; query: string; setQuery(q: string): void; page(word: number): string; open(m: Match): void; matched(words: number[]): void;
 }) {
   const q = useDeferredValue(query);
   const { matches, more } = useMemo(() => finder.find(q), [finder, q]);
+  useEffect(() => matched(matches.map((m) => m.word)), [matches]);
   const list = useRef<HTMLUListElement>(null);
   return (
     <aside className="panel finder" aria-label="Search in this book">

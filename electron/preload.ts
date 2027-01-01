@@ -8,6 +8,16 @@ contextBridge.exposeInMainWorld('desktop', {
   frame: (dark: boolean, background: string) => ipcRenderer.send('frame', dark, background),
   autoUpdate: (on: boolean) => ipcRenderer.send('update:auto', on),
   installUpdate: () => ipcRenderer.send('update:install'),
+  freeBooks: () => ipcRenderer.invoke('free:prepare'),
+  findFree: (query: string) => ipcRenderer.invoke('free:search', query),
+  getFree: (id: number) => ipcRenderer.invoke('free:book', id),
+  watchFolder: (found: (name: string, data: Uint8Array) => void) => {
+    ipcRenderer.removeAllListeners('folder:file');
+    ipcRenderer.on('folder:file', (_e, name: string, data: Uint8Array) => found(name, data));
+    return ipcRenderer.invoke('folder:start');
+  },
+  chooseFolder: () => ipcRenderer.invoke('folder:choose'),
+  clearFolder: () => ipcRenderer.invoke('folder:clear'),
   onUpdate: (ready: (version: string) => void) => {
     const listen = (_e: unknown, version: string) => ready(version);
     ipcRenderer.on('update:ready', listen);

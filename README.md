@@ -2,7 +2,7 @@
 
 A desktop ebook reader built for reading fast. Add EPUB, PDF and TXT files to your library, then read them one to three words at a time with one letter coloured to hold your eye, or as normal pages.
 
-Your books and everything about your reading stay on your computer. There is no account. The app goes online for one thing: to ask GitHub whether there is a newer version. You can turn that off in the settings.
+Your books and everything about your reading stay on your computer. There is no account. The app asks GitHub whether there is a newer version, which you can turn off in the settings. If you open Free books, it fetches Project Gutenberg's list of books and the books you add; what you search for stays on your computer.
 
 ## Reading
 
@@ -46,7 +46,7 @@ npm run dist       # Windows installer, in release/
 
 No keys or environment files are needed.
 
-To release, raise the version in `package.json` and push a tag such as `v0.2.0`. GitHub builds the installer and publishes it, and installed copies update themselves from there.
+To release, raise the version in `package.json`, then publish a release on GitHub with a new tag such as `v0.3.0`, or push the tag. GitHub builds the installer and attaches it, and installed copies update themselves from there.
 
 | Folder | What is in it |
 | --- | --- |

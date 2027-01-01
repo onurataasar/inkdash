@@ -20,6 +20,7 @@ export function App() {
   const [jobs, setJobs] = useState<ImportJob[]>([]);
   const [notice, setNotice] = useState('');
   const [updateReady, setUpdateReady] = useState('');
+  const [folder, setFolder] = useState<string | null>(null);
   const known = useRef<BookMeta[]>([]);
   const chain = useRef(Promise.resolve());
   if (books) known.current = books;
@@ -92,6 +93,12 @@ export function App() {
     }
   }, []);
 
+  // Books saved in the watched folder. Wait for the library, to tell which ones are in it.
+  const loaded = !!books;
+  useEffect(() => {
+    if (loaded) void desktop.watchFolder((name, data) => addFiles([new File([data as BlobPart], name)])).then(setFolder);
+  }, [loaded, addFiles]);
+
   if (!books || !settings) return null;
   const book = open && books.find((b) => b.id === open.id);
   return (
@@ -99,7 +106,7 @@ export function App() {
       {book ? (
         <Reader key={book.id} book={book} startMode={open.mode} startWord={open.word} notify={setNotice} settings={settings} change={change} update={update} close={() => setOpen(null)} />
       ) : (
-        <Library books={books} settings={settings} change={change} jobs={jobs} addFiles={addFiles}
+        <Library books={books} settings={settings} change={change} jobs={jobs} addFiles={addFiles} folder={folder} setFolder={setFolder}
           dismiss={(key) => setJobs((j) => j.filter((x) => x.key !== key))}
           open={(id, mode, word) => { update(id, { openedAt: Date.now() }); setOpen({ id, mode, word }); }} update={update} remove={remove} />
       )}

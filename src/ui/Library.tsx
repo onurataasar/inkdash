@@ -5,6 +5,7 @@ import type { Settings } from '../core/settings';
 import type { Note } from '../core/notes';
 import { store } from '../platform';
 import type { ImportJob, Mode, SetSettings } from './App';
+import { FreeBooks } from './FreeBooks';
 import { Icon, Mark } from './Icon';
 import { NoteList } from './Saved';
 import { SettingsPanel } from './SettingsPanel';
@@ -12,6 +13,7 @@ import { Stats } from './Stats';
 
 interface Props {
   books: BookMeta[]; settings: Settings; change: SetSettings; jobs: ImportJob[];
+  folder: string | null; setFolder(path: string | null): void;
   addFiles(files: File[]): void; dismiss(key: number): void; open(id: string, mode: Mode, word?: number): void;
   update(id: string, patch: Partial<BookMeta>): void; remove(id: string): Promise<void>;
 }
@@ -118,7 +120,7 @@ export function Library(p: Props) {
   const [editing, setEditing] = useState<BookMeta | null>(null);
   const [removing, setRemoving] = useState<BookMeta | null>(null);
   const [setup, setSetup] = useState(false);
-  const [view, setView] = useState<'books' | 'saved' | 'stats'>('books');
+  const [view, setView] = useState<'books' | 'saved' | 'stats' | 'free'>('books');
   const [notes, setNotes] = useState<Record<string, Note[]>>({});
   useEffect(() => {
     if (view !== 'saved') return;
@@ -177,13 +179,13 @@ export function Library(p: Props) {
       <header className="band">
         <div className="libbar">
           <h1 className="logo"><Mark />inkdash</h1>
-          {books.length > 0 && <nav className="views" aria-label="Views">
-            {([['books', 'Books'], ['saved', 'Saved'], ['stats', 'Stats']] as const).map(([id, name]) =>
+          {(books.length > 0 || view !== 'books') && <nav className="views" aria-label="Views">
+            {([['books', 'Books'], ['free', 'Free books'], ['saved', 'Saved'], ['stats', 'Stats']] as const).map(([id, name]) =>
               <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)}>{name}</button>)}
           </nav>}
           <button className="icon" aria-label="Settings" title="Settings" aria-expanded={setup} onClick={() => setSetup(!setup)}><Icon name="sliders" /></button>
           {books.length > 0 && <>
-            {view !== 'stats' && <label className="search"><Icon name="search" size={18} />
+            {(view === 'books' || view === 'saved') && <label className="search"><Icon name="search" size={18} />
               <input type="search" placeholder="Search your library" aria-label="Search your library" value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>}
             <button className="btn light" onClick={pick}><Icon name="plus" size={18} />Add books</button>
@@ -215,11 +217,14 @@ export function Library(p: Props) {
         ))}
       </ul>}
 
-      {books.length === 0 ? (
+      {view === 'free' ? <FreeBooks addFiles={p.addFiles} /> : books.length === 0 ? (
         <main className="empty">
           <Flash words={DEMO} />
           <p>Add a book to start reading. Drop EPUB, PDF or TXT files here, or pick them from your computer.</p>
-          <button className="btn primary big" onClick={pick}><Icon name="plus" size={18} />Add books</button>
+          <div className="row">
+            <button className="btn primary big" onClick={pick}><Icon name="plus" size={18} />Add books</button>
+            <button className="btn big" onClick={() => setView('free')}>Find free books</button>
+          </div>
         </main>
       ) : view === 'stats' ? (
         <main><div className="libhead"><h2>Your reading</h2></div><Stats finished={books.filter((b) => b.finished).length} /></main>
@@ -273,7 +278,7 @@ export function Library(p: Props) {
           </ul>
         </main>
       )}
-      {setup && <><div className="scrim" onClick={() => setSetup(false)} /><SettingsPanel settings={settings} change={p.change} /></>}
+      {setup && <><div className="scrim" onClick={() => setSetup(false)} /><SettingsPanel settings={settings} change={p.change} folder={p.folder} setFolder={p.setFolder} /></>}
       {drag > 0 && <div className="dropping"><p>Drop to add to your library</p></div>}
       {editing && <Details book={editing} done={(patch) => { if (patch) p.update(editing.id, patch); setEditing(null); }} />}
       {removing && <Confirm book={removing} done={(yes) => { if (yes) void p.remove(removing.id); setRemoving(null); }} />}

@@ -1,4 +1,5 @@
 import { DEFAULTS, PAGE_SIZE, THEMES, WORD_AREA, type Settings } from '../core/settings';
+import { desktop } from '../platform';
 import type { Mode, SetSettings } from './App';
 
 function Pick<T extends string | number>({ label, value, options, set }: { label: string; value: T; options: [T, string][]; set(v: T): void }) {
@@ -22,7 +23,9 @@ function Check({ label, hint, value, set }: { label: string; hint: string; value
   return <label className="check"><input type="checkbox" checked={value} onChange={(e) => set(e.target.checked)} /><span>{label}<small>{hint}</small></span></label>;
 }
 
-export function SettingsPanel({ settings: s, change, mode, pdf }: { settings: Settings; change: SetSettings; mode?: Mode; pdf?: boolean }) {
+export function SettingsPanel({ settings: s, change, mode, pdf, folder, setFolder }: {
+  settings: Settings; change: SetSettings; mode?: Mode; pdf?: boolean; folder?: string | null; setFolder?(path: string | null): void;
+}) {
   return (
     <aside className="panel" aria-label="Settings">
       {mode && <h2>{mode === 'fast' ? 'Fast reading' : 'Pages'}</h2>}
@@ -52,6 +55,13 @@ export function SettingsPanel({ settings: s, change, mode, pdf }: { settings: Se
         </div>
       </div>
       <Pick label="Open books in" value={s.openIn} options={[['fast', 'Fast'], ['page', 'Pages']]} set={(openIn) => change({ openIn })} />
+      {setFolder && <div className="field"><span>Watched folder</span>
+        <small className="hint">{folder ? <>New books saved in <b>{folder}</b> are added to your library.</> : 'Pick a folder, such as Downloads. EPUB, PDF and TXT files you save there from now on are added to your library.'}</small>
+        <div className="row">
+          <button className="btn" onClick={() => void desktop.chooseFolder().then(setFolder)}>{folder ? 'Change' : 'Choose folder'}</button>
+          {folder && <button className="btn" onClick={() => void desktop.clearFolder().then(() => setFolder(null))}>Stop watching</button>}
+        </div>
+      </div>}
       <Check label="Update automatically" hint="Checks GitHub for a new version of Inkdash." value={s.autoUpdate} set={(autoUpdate) => change({ autoUpdate })} />
     </aside>
   );

@@ -1,4 +1,5 @@
 import type { BookContent, BookMeta } from '../core/model';
+import type { FreeBook } from '../core/catalog';
 import type { NewBook } from '../core/import';
 import type { Note } from '../core/notes';
 import type { Settings } from '../core/settings';
@@ -33,6 +34,15 @@ export interface Desktop {
   /** Calls back with the version once an update is downloaded. */
   onUpdate(ready: (version: string) => void): () => void;
   installUpdate(): void;
+  /** Gets Project Gutenberg's list ready and returns its length. */
+  freeBooks(): Promise<number>;
+  findFree(query: string): Promise<FreeBook[]>;
+  /** The EPUB of a free book. */
+  getFree(id: number): Promise<Uint8Array>;
+  /** Starts watching the folder picked before, if any, and returns its path. */
+  watchFolder(found: (name: string, data: Uint8Array) => void): Promise<string | null>;
+  chooseFolder(): Promise<string | null>;
+  clearFolder(): Promise<void>;
 }
 
 declare global {

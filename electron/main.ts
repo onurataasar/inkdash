@@ -1,8 +1,10 @@
-import { app, BrowserWindow, Menu, ipcMain, nativeTheme, net, protocol, screen, session } from 'electron';
+import { app, BrowserWindow, dialog, Menu, ipcMain, nativeTheme, net, protocol, screen, session } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { STORE_METHODS } from './api';
+import { WatchedFolder } from './folder';
+import { Gutenberg } from './gutenberg';
 import { FileStore } from './store';
 import { setUpUpdates } from './updates';
 
@@ -17,6 +19,10 @@ let win: BrowserWindow | null = null;
 let background = '#2b0f19';
 // Books belong to a profile. There is one local profile until accounts exist.
 const store = new FileStore(path.join(app.getPath('userData'), 'profiles', 'local'));
+const free = new Gutenberg(path.join(app.getPath('userData'), 'gutenberg', 'catalog.csv.gz'),
+  `Inkdash/${app.getVersion()} (+https://github.com/onurataasar/inkdash)`, undefined, process.env.INKDASH_GUTENBERG);
+// The path stays out of the synced settings: it belongs to this computer, and only the folder dialog can set it.
+const folder = new WatchedFolder(path.join(app.getPath('userData'), 'folder.json'), (name, data) => win?.webContents.send('folder:file', name, data));
 const boundsFile = path.join(app.getPath('userData'), 'window.json');
 
 function savedBounds() {
@@ -42,7 +48,7 @@ function createWindow() {
   win.on('close', () => {
     if (win) fs.writeFileSync(boundsFile, JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized(), dark: nativeTheme.themeSource === 'dark', background }));
   });
-  win.on('closed', () => { win = null; });
+  win.on('closed', () => { win = null; folder.stop(); });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   void win.loadURL(DEV_URL ?? 'app://reader/index.html');
@@ -71,6 +77,16 @@ else {
       nativeTheme.themeSource = dark === true ? 'dark' : 'light';
       background = colour;
       win?.setBackgroundColor(colour);
+    });
+    ipcMain.handle('free:prepare', () => free.prepare());
+    ipcMain.handle('free:search', (_e, query: string) => free.search(query));
+    ipcMain.handle('free:book', (_e, id: number) => free.book(id));
+    ipcMain.handle('folder:start', async () => { await folder.start(); return folder.path; });
+    ipcMain.handle('folder:clear', () => folder.clear());
+    ipcMain.handle('folder:choose', async () => {
+      const { filePaths } = await dialog.showOpenDialog(win!, { title: 'Pick a folder to watch', defaultPath: folder.path ?? app.getPath('downloads'), properties: ['openDirectory'] });
+      if (filePaths[0]) await folder.choose(filePaths[0]);
+      return folder.path;
     });
     setUpUpdates(() => win);
     createWindow();

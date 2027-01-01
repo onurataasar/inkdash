@@ -239,3 +239,12 @@ input[type=range]::-webkit-slider-thumb { appearance: none; width: 18px; height:
 body:has(.reader) .notice { top: 82px; bottom: auto; }
 body:has(.return) .notice { top: 138px; }
 @media (max-width: 860px) { .tiles { grid-template-columns: 1fr 1fr; } }
+.free .search { max-width: 560px; height: 56px; font-size: 18px; }
+.free > .hint { margin: 14px 0 28px; max-width: 65ch; }
+.free li { display: flex; align-items: center; gap: 20px; max-width: 900px; padding: 14px 0; border-top: 1px solid var(--surface); }
+.free li > span { flex: 1; min-width: 0; } .free strong { display: block; font-size: 18px; overflow-wrap: anywhere; }
+.free small { color: var(--text-muted); font-size: 15px; } .free em { font-style: normal; color: var(--text-muted); }
+.free .btn { flex: none; min-width: 104px; justify-content: center; }
+.field .hint b { overflow-wrap: anywhere; }
+.free .search { background: var(--surface); color: var(--text); }
+.panel .btn:not(.primary) { background: color-mix(in srgb, var(--surface) 84%, var(--text)); }

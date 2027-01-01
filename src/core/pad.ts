@@ -1,4 +1,5 @@
 import { MIN_WPM } from './rsvp';
+import { t } from '../text';
 
 export type PadKind = 'xbox' | 'playstation' | 'nintendo' | 'other';
 
@@ -13,8 +14,7 @@ export function padKind(id: string): PadKind {
   if (/045e|xbox|xinput|x-box/i.test(id)) return 'xbox';
   return 'other';
 }
-export const padName = (kind: PadKind, id: string) => (/2dc8|8bitdo/i.test(id) ? '8BitDo controller'
-  : { xbox: 'Xbox controller', playstation: 'PlayStation controller', nintendo: 'Switch controller', other: 'Controller' }[kind]);
+export const padName = (kind: PadKind, id: string) => t.pad.names[/2dc8|8bitdo/i.test(id) ? 'bitdo' : kind];
 
 /** What is printed on each button. */
 const LABELS: Record<PadKind, Partial<Record<PadButton, string>>> = {

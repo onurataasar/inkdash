@@ -3,6 +3,7 @@ import { COLS, lineOf, mapBook, wordAt, type BookMap } from '../core/minimap';
 import type { BookContent } from '../core/model';
 import type { Note } from '../core/notes';
 import { useRoom } from './pages';
+import { t } from '../text';
 
 const LINE = 3, WIDTH = 58;
 
@@ -100,7 +101,7 @@ export function Minimap({ content, place, open, notes, hits, theme, lang, about,
   const info = tip && about(tip.word);
   const part = (word: number) => `${(word / content.words) * 100}%`;
   return (
-    <aside className="minimap" ref={box} aria-label="Map of the book" onPointerDown={press} onPointerLeave={() => setTip(null)}
+    <aside className="minimap" ref={box} aria-label={t.read.map} onPointerDown={press} onPointerLeave={() => setTip(null)}
       onPointerMove={(e) => { if (held === null) setTip(find(e, e.clientX - box.current!.getBoundingClientRect().left < 14)); }}>
       <div className="whole">
         <i className="read" style={{ height: part(place) }} />

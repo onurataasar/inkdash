@@ -1,6 +1,7 @@
 import { Fragment, memo, useEffect, useState, type ReactNode } from 'react';
 import { wordSpans, type Block, type Link, type Mark } from '../core/model';
 import { store } from '../platform';
+import { t } from '../text';
 
 const MIME: Record<string, string> = { svg: 'image/svg+xml', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp' };
 
@@ -40,7 +41,7 @@ export function Picture({ id, name, ready }: { id: string; name: string; ready()
     void picture(id, name).job.then((u) => { if (!gone) setUrl(u); });
     return () => { gone = true; };
   }, [id, name]);
-  return <figure>{url && <img src={url} alt="" title="Click to enlarge" onLoad={ready} draggable={false} />}</figure>;
+  return <figure>{url && <img src={url} alt="" title={t.read.enlarge} onLoad={ready} draggable={false} />}</figure>;
 }
 
 const ADDRESS = /(?:https?:\/\/|www\.)[^\s<>"“”]*[^\s<>"“”.,;:!?)\]'’]/gi;

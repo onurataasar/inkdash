@@ -4,6 +4,7 @@ import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { ImportError, type ParsedBook } from './model';
 import { buildPdfContent, toLines, type Line, type PdfItem } from './pdf-text';
+import { t } from '../text';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -35,8 +36,8 @@ export async function parsePdf(data: Uint8Array, fileName: string, progress?: (d
   try {
     let doc: PDFDocumentProxy;
     try { doc = await task.promise; } catch (e) {
-      if ((e as Error).name === 'PasswordException') throw new ImportError('This PDF is locked with a password. Save an unlocked copy and add that.');
-      throw new ImportError('This PDF file is damaged and cannot be opened.');
+      if ((e as Error).name === 'PasswordException') throw new ImportError(t.add.locked);
+      throw new ImportError(t.add.damaged('PDF'));
     }
     const pages: Line[][] = [];
     for (let i = 1; i <= doc.numPages; i++) {

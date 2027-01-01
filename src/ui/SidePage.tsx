@@ -3,6 +3,7 @@ import { countWords, sectionAt, type BookContent } from '../core/model';
 import { fontFamily, type Settings } from '../core/settings';
 import { BlockView } from './blocks';
 import { screenOf, useRoom } from './pages';
+import { t } from '../text';
 
 const PAD = 36, PAD_Y = 30, GAP = 2 * PAD;
 
@@ -37,7 +38,7 @@ export function SidePage({ id, content, lang, start, end, settings, pick }: {
     return () => marked.forEach((el) => el.classList.remove('here'));
   }, [start, end, blocks, width, height, layout, settings.pageSize, settings.lineHeight, settings.pageFont]);
   return (
-    <aside className="beside" aria-label="Page" ref={area}>
+    <aside className="beside" aria-label={t.read.page} ref={area}>
       {room.w > 0 && <div className="sheet" style={{ width: width + GAP }} onClick={(e) => {
         const w = (e.target as Element).closest<HTMLElement>('[data-w]');
         if (w) pick(Number(w.dataset.w));

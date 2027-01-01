@@ -11,6 +11,7 @@ import { sentenceEffort } from '../core/effort';
 import { onGas, padState } from './pad';
 import { gasPace } from '../core/pad';
 import { SidePage } from './SidePage';
+import { t } from '../text';
 
 interface Props {
   id: string; content: BookContent; words: FlatWords; lang?: string; start: number; jump: number; settings: Settings; change: SetSettings;
@@ -367,22 +368,22 @@ export function FastMode({ id, content, words, lang, start, jump, settings, chan
       <div className="controls">
         {progress}
         <div className="buttons">
-          <div className="row chunk" role="group" aria-label="Words at once">
-            {([1, 2, 3] as const).map((n) => <button key={n} className="btn" aria-pressed={size === n} title={`Press ${n}`} onClick={() => change({ chunk: n })}>{n}<span>{n === 1 ? 'word' : 'words'}</span></button>)}
+          <div className="row chunk" role="group" aria-label={t.fast.atOnce}>
+            {([1, 2, 3] as const).map((n) => <button key={n} className="btn" aria-pressed={size === n} title={t.fast.press(n)} onClick={() => change({ chunk: n })}>{n}<span>{t.fast.chunk(n)}</span></button>)}
           </div>
           <div className="row transport">
-            <button className="icon" aria-label="Back one page" title="Back one page (Page Up)" onClick={() => turnPage(-1)}><Icon name="pageBack" size={22} /></button>
-            <button className="icon" aria-label="Back one sentence" title="Back one sentence (Left)" onClick={() => go(previousSentence(words, atRef.current))}><Icon name="back" size={22} /></button>
-            <Hold label="Back one step" title={`Back ${size === 1 ? 'one word' : `${size} words`} (A). Hold to keep going.`} act={() => nudge(-1)}><Icon name="stepBack" size={22} /></Hold>
-            <button className="play" aria-label={playing ? 'Pause' : 'Play'} title="Play or pause (Space)" onClick={toggle}><Icon name={playing ? 'pause' : 'play'} size={24} /></button>
-            <Hold label="Forward one step" title={`Forward ${size === 1 ? 'one word' : `${size} words`} (D). Hold to keep going.`} act={() => nudge(1)}><Icon name="stepNext" size={22} /></Hold>
-            <button className="icon" aria-label="Forward one sentence" title="Forward one sentence (Right)" onClick={() => go(nextSentence(words, atRef.current))}><Icon name="next" size={22} /></button>
-            <button className="icon" aria-label="Forward one page" title="Forward one page (Page Down)" onClick={() => turnPage(1)}><Icon name="pageNext" size={22} /></button>
+            <button className="icon" aria-label={t.fast.backPage} title={t.fast.backPageHint} onClick={() => turnPage(-1)}><Icon name="pageBack" size={22} /></button>
+            <button className="icon" aria-label={t.fast.backSentence} title={t.fast.backSentenceHint} onClick={() => go(previousSentence(words, atRef.current))}><Icon name="back" size={22} /></button>
+            <Hold label={t.fast.backStep} title={t.fast.backStepHint(size)} act={() => nudge(-1)}><Icon name="stepBack" size={22} /></Hold>
+            <button className="play" aria-label={playing ? t.fast.pause : t.fast.play} title={t.fast.playHint} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} size={24} /></button>
+            <Hold label={t.fast.nextStep} title={t.fast.nextStepHint(size)} act={() => nudge(1)}><Icon name="stepNext" size={22} /></Hold>
+            <button className="icon" aria-label={t.fast.nextSentence} title={t.fast.nextSentenceHint} onClick={() => go(nextSentence(words, atRef.current))}><Icon name="next" size={22} /></button>
+            <button className="icon" aria-label={t.fast.nextPage} title={t.fast.nextPageHint} onClick={() => turnPage(1)}><Icon name="pageNext" size={22} /></button>
           </div>
-          <div className="row stepper" role="group" aria-label="Speed">
-            <button className="round" aria-label="Slower" title="Slower (Down)" onClick={() => speed(-WPM_STEP)}><Icon name="minus" size={18} /></button>
-            <output><strong>{fromPad || settings.wpm}</strong>words a minute</output>
-            <button className="round" aria-label="Faster" title="Faster (Up)" onClick={() => speed(WPM_STEP)}><Icon name="plus" size={18} /></button>
+          <div className="row stepper" role="group" aria-label={t.fast.speed}>
+            <button className="round" aria-label={t.fast.slower} title={t.fast.slowerHint} onClick={() => speed(-WPM_STEP)}><Icon name="minus" size={18} /></button>
+            <output><strong>{fromPad || settings.wpm}</strong>{t.wordsAMinute}</output>
+            <button className="round" aria-label={t.fast.faster} title={t.fast.fasterHint} onClick={() => speed(WPM_STEP)}><Icon name="plus" size={18} /></button>
           </div>
         </div>
       </div>

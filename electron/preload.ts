@@ -24,7 +24,7 @@ contextBridge.exposeInMainWorld('desktop', {
     ipcRenderer.on('folder:file', (_e, name: string, data: Uint8Array) => found(name, data));
     return ipcRenderer.invoke('folder:start');
   },
-  chooseFolder: () => ipcRenderer.invoke('folder:choose'),
+  chooseFolder: (title: string) => ipcRenderer.invoke('folder:choose', title),
   clearFolder: () => ipcRenderer.invoke('folder:clear'),
   onUpdate: (ready: (version: string) => void) => {
     const listen = (_e: unknown, version: string) => ready(version);

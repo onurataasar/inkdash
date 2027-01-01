@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef } from 'react';
 import type { Finder, Match } from '../core/find';
 import { Icon } from './Icon';
+import { t } from '../text';
 
 /** Search in the book. Enter opens the first match. */
 export function FindPanel({ finder, query, setQuery, page, open, matched }: {
@@ -11,15 +12,15 @@ export function FindPanel({ finder, query, setQuery, page, open, matched }: {
   useEffect(() => matched(matches.map((m) => m.word)), [matches]);
   const list = useRef<HTMLUListElement>(null);
   return (
-    <aside className="panel finder" aria-label="Search in this book">
+    <aside className="panel finder" aria-label={t.read.search}>
       <label className="search"><Icon name="search" size={18} />
-        <input type="search" autoFocus onFocus={(e) => e.target.select()} placeholder="Search in this book" aria-label="Search in this book" value={query} onChange={(e) => setQuery(e.target.value)}
+        <input type="search" autoFocus onFocus={(e) => e.target.select()} placeholder={t.read.search} aria-label={t.read.search} value={query} onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && matches[0]) open(matches[0]);
             if (e.key === 'ArrowDown') { e.preventDefault(); list.current?.querySelector('button')?.focus(); }
           }} />
       </label>
-      <p className="hint" aria-live="polite">{q.trim().length < 2 ? 'Type at least two letters.' : more ? `First ${matches.length} matches` : matches.length === 1 ? '1 match' : `${matches.length || 'No'} matches`}</p>
+      <p className="hint" aria-live="polite">{q.trim().length < 2 ? t.find.short : more ? t.find.first(matches.length) : t.find.matches(matches.length)}</p>
       <ul ref={list} onKeyDown={(e) => {
         if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
         e.preventDefault();

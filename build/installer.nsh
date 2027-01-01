@@ -1,7 +1,11 @@
 ; Lets Windows open books with Inkdash. EPUB files open with it when no other app
 ; has them yet. PDF and TXT files only get it in their "Open with" list.
 !macro customInstall
-  WriteRegStr SHELL_CONTEXT "Software\Classes\Inkdash.Book" "" "Book"
+  StrCpy $0 "Book"
+  ${if} $LANGUAGE == 1055 ; Turkish
+    StrCpy $0 "Kitap"
+  ${endIf}
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Inkdash.Book" "" $0
   WriteRegStr SHELL_CONTEXT "Software\Classes\Inkdash.Book\DefaultIcon" "" "$appExe,0"
   WriteRegStr SHELL_CONTEXT "Software\Classes\Inkdash.Book\shell\open\command" "" '"$appExe" "%1"'
   WriteRegStr SHELL_CONTEXT "Software\Classes\.epub\OpenWithProgids" "Inkdash.Book" ""

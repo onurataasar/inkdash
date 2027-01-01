@@ -46,6 +46,10 @@ Xbox, PlayStation, Switch Pro and 8BitDo controllers work once you press a butto
 
 Inkdash, Press, Marker, Paper and Night. They live in `src/tokens.css`, one block of colours each.
 
+## Languages
+
+English and Turkish. The app starts in the language of your computer, and you can pick one in the settings. All its text is in `src/text`; [CONTRIBUTING.md](CONTRIBUTING.md) says how to add a language.
+
 ## Development
 
 You need Node.js 22 or newer.
@@ -66,6 +70,7 @@ To release, raise the version in `package.json`, then publish a release on GitHu
 | --- | --- |
 | `src/core` | File import, the book model and fast-mode timing. No Electron in here. |
 | `src/ui` | The React interface |
+| `src/text` | The app's text, one file per language |
 | `src/platform` | The storage interface the app relies on |
 | `src/tokens.css` | Colours, fonts and sizes |
 | `electron` | The desktop window and file storage |

@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import { ContentBuilder, ImportError, type Asset, type Block, type BlockKind, type Link, type Mark, type ParsedBook } from './model';
+import { t } from '../text';
 
 const FONT_ALGORITHMS = ['http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC'];
 const IMAGE_TYPES = /\.(jpe?g|png|gif|webp|svg|avif|bmp)$/i;
@@ -130,7 +131,7 @@ export function walkBody(
 
 export async function parseEpub(data: Uint8Array, fileName: string): Promise<ParsedBook> {
   let zip: JSZip;
-  try { zip = await JSZip.loadAsync(data); } catch { throw new ImportError('This EPUB file is damaged and cannot be opened.'); }
+  try { zip = await JSZip.loadAsync(data); } catch { throw new ImportError(t.add.damaged('EPUB')); }
   const lower = new Map(Object.keys(zip.files).map((n) => [n.toLowerCase(), n]));
   const entry = (path: string) => zip.file(path) ?? zip.file(lower.get(path.toLowerCase()) ?? '\0');
   const read = async (path: string) => {
@@ -147,7 +148,7 @@ export async function parseEpub(data: Uint8Array, fileName: string): Promise<Par
     const algorithms = byName(parseXml(encryption), 'encrypteddata')
       .map((d) => byName(d, 'encryptionmethod')[0]?.getAttribute('Algorithm') ?? '');
     if (algorithms.some((a) => !FONT_ALGORITHMS.includes(a))) {
-      throw new ImportError('This book is copy protected (DRM), so only the store’s own app can open it.');
+      throw new ImportError(t.add.drm);
     }
   }
 
@@ -155,7 +156,7 @@ export async function parseEpub(data: Uint8Array, fileName: string): Promise<Par
   const opfPath = (container && byName(parseXml(container), 'rootfile')[0]?.getAttribute('full-path'))
     || Object.keys(zip.files).find((n) => n.endsWith('.opf'));
   const opfText = opfPath && await read(opfPath);
-  if (!opfPath || !opfText) throw new ImportError('This EPUB file is damaged: its table of files is missing.');
+  if (!opfPath || !opfText) throw new ImportError(t.add.noTable);
   const opf = parseXml(opfText);
   const meta = (name: string) => byName(opf, name).map((e) => e.textContent?.trim() ?? '').filter(Boolean);
 
@@ -250,7 +251,7 @@ export async function parseEpub(data: Uint8Array, fileName: string): Promise<Par
   b.toc.sort((x, y) => x.word - y.word);
 
   const content = b.finish();
-  if (!content.sections.length) throw new ImportError('No readable pages were found in this EPUB.');
+  if (!content.sections.length) throw new ImportError(t.add.noPages);
 
   // Links inside the book lead to a word. Notes that are kept out of the text are carried in the link.
   const pages = new Map<string, Document | null>();

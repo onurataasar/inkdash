@@ -1,4 +1,5 @@
 import { fold } from './text';
+import type { Text } from '../text/en';
 
 /** A book in Project Gutenberg's catalogue. */
 export interface FreeBook { id: number; title: string; author: string; lang: string }
@@ -101,13 +102,14 @@ export class Catalog {
   }
 }
 
-export interface Shelf { name: string; books: FreeBook[] }
+export type ShelfName = keyof Text['free']['shelves'];
+export interface Shelf { name: ShelfName; books: FreeBook[] }
 /** Well-known books, by Project Gutenberg number, each with a word its title or author must have. */
-const SHELVES: [string, [number, string][]][] = [
-  ['Start with these', [[1342, 'prejudice'], [84, 'frankenstein'], [1661, 'sherlock'], [11, 'wonderland'], [64317, 'gatsby'], [345, 'dracula'], [174, 'dorian'], [5200, 'metamorphosis']]],
-  ['Adventure and science fiction', [[35, 'time machine'], [36, 'war of the worlds'], [120, 'treasure island'], [164, 'twenty thousand'], [103, 'eighty days'], [1184, 'monte cristo'], [2701, 'moby'], [215, 'call of the wild']]],
-  ['Mystery and horror', [[2852, 'baskervilles'], [43, 'jekyll'], [209, 'turn of the screw'], [2147, 'poe'], [155, 'moonstone'], [583, 'woman in white'], [175, 'phantom'], [863, 'styles']]],
-  ['Great novels', [[2554, 'crime and punishment'], [98, 'two cities'], [1260, 'jane eyre'], [768, 'wuthering'], [1399, 'karenina'], [1400, 'great expectations'], [28054, 'karamazov'], [145, 'middlemarch']]],
-  ['Ideas', [[2680, 'meditations'], [132, 'art of war'], [1232, 'prince'], [1497, 'republic'], [205, 'walden'], [1998, 'zarathustra'], [4363, 'beyond good'], [3207, 'leviathan']]],
-  ['For all ages', [[16, 'peter pan'], [55, 'oz'], [236, 'jungle book'], [113, 'secret garden'], [45, 'green gables'], [514, 'little women'], [74, 'sawyer'], [2591, 'grimm']]],
+const SHELVES: [ShelfName, [number, string][]][] = [
+  ['start', [[1342, 'prejudice'], [84, 'frankenstein'], [1661, 'sherlock'], [11, 'wonderland'], [64317, 'gatsby'], [345, 'dracula'], [174, 'dorian'], [5200, 'metamorphosis']]],
+  ['adventure', [[35, 'time machine'], [36, 'war of the worlds'], [120, 'treasure island'], [164, 'twenty thousand'], [103, 'eighty days'], [1184, 'monte cristo'], [2701, 'moby'], [215, 'call of the wild']]],
+  ['mystery', [[2852, 'baskervilles'], [43, 'jekyll'], [209, 'turn of the screw'], [2147, 'poe'], [155, 'moonstone'], [583, 'woman in white'], [175, 'phantom'], [863, 'styles']]],
+  ['novels', [[2554, 'crime and punishment'], [98, 'two cities'], [1260, 'jane eyre'], [768, 'wuthering'], [1399, 'karenina'], [1400, 'great expectations'], [28054, 'karamazov'], [145, 'middlemarch']]],
+  ['ideas', [[2680, 'meditations'], [132, 'art of war'], [1232, 'prince'], [1497, 'republic'], [205, 'walden'], [1998, 'zarathustra'], [4363, 'beyond good'], [3207, 'leviathan']]],
+  ['all', [[16, 'peter pan'], [55, 'oz'], [236, 'jungle book'], [113, 'secret garden'], [45, 'green gables'], [514, 'little women'], [74, 'sawyer'], [2591, 'grimm']]],
 ];

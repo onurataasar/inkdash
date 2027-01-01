@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
+import { t } from '../text';
 
 const MAX = 8;
 
@@ -33,7 +34,7 @@ export function Lightbox({ src, close }: { src: string; close(): void }) {
   }, []);
 
   return (
-    <dialog ref={box} className="lightbox" aria-label="Picture" onClose={close} onWheel={(e) => zoom(Math.exp(-e.deltaY / 500), e.clientX, e.clientY)}
+    <dialog ref={box} className="lightbox" aria-label={t.read.picture} onClose={close} onWheel={(e) => zoom(Math.exp(-e.deltaY / 500), e.clientX, e.clientY)}
       onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
       <img src={src} alt="" draggable={false} data-held={held} data-zoomed={v.z > 1} style={{ transform: `translate(${v.x}px, ${v.y}px) scale(${v.z})` }}
         onDoubleClick={(e) => (v.z > 1 ? setV({ z: 1, x: 0, y: 0 }) : zoom(2.5, e.clientX, e.clientY))}
@@ -41,10 +42,10 @@ export function Lightbox({ src, close }: { src: string; close(): void }) {
         onPointerMove={(e) => { if (held && v.z > 1) setV((o) => ({ ...o, x: o.x + e.movementX, y: o.y + e.movementY })); }}
         onPointerUp={() => setHeld(false)} onPointerCancel={() => setHeld(false)} />
       <div className="row zoomer">
-        <button className="icon" aria-label="Zoom out" disabled={v.z <= 1} onClick={() => zoom(0.8)}><Icon name="minus" /></button>
-        <output>{Math.round(v.z * 100)}%</output>
-        <button className="icon" aria-label="Zoom in" disabled={v.z >= MAX} onClick={() => zoom(1.25)}><Icon name="plus" /></button>
-        <button className="icon" aria-label="Close" title="Close (Esc)" autoFocus onClick={close}><Icon name="close" /></button>
+        <button className="icon" aria-label={t.zoomOut} disabled={v.z <= 1} onClick={() => zoom(0.8)}><Icon name="minus" /></button>
+        <output>{t.percent(Math.round(v.z * 100))}</output>
+        <button className="icon" aria-label={t.zoomIn} disabled={v.z >= MAX} onClick={() => zoom(1.25)}><Icon name="plus" /></button>
+        <button className="icon" aria-label={t.close} title={t.read.closeHint} autoFocus onClick={close}><Icon name="close" /></button>
       </div>
     </dialog>
   );

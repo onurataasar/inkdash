@@ -13,6 +13,7 @@ import { PadHints } from './PadHints';
 import { Select } from './Select';
 import { SettingsPanel } from './SettingsPanel';
 import { Stats } from './Stats';
+import { t } from '../text';
 
 interface Props {
   books: BookMeta[]; settings: Settings; change: SetSettings; jobs: ImportJob[];
@@ -27,11 +28,11 @@ export function progressOf(b: BookMeta): number {
   return b.position <= (b.start ?? 0) ? 0 : Math.min(b.position / b.words, 0.99);
 }
 function timeLeft(b: BookMeta, wpm: number, long = false): string {
-  if (b.finished) return 'Finished';
-  if (!b.words) return b.pages === 1 ? '1 page' : `${b.pages} pages`;
+  if (b.finished) return t.lib.finished;
+  if (!b.words) return t.pages(b.pages ?? 0);
   const time = formatMinutes((b.words - b.position) / wpm);
-  if (long) return `${time[0].toUpperCase()}${time.slice(1)} left at ${wpm} words a minute.`;
-  return progressOf(b) ? `${time} left` : time;
+  if (long) return t.timeLeftAt(time, wpm);
+  return progressOf(b) ? t.timeLeft(time) : time;
 }
 const percent = (b: BookMeta) => `${Math.floor(progressOf(b) * 100)}%`;
 
@@ -45,7 +46,6 @@ function Flash({ words }: { words: string[] }) {
   const [a, b, c] = splitAtFocus([words[i]]);
   return <div className="flash" aria-hidden="true"><span>{a}</span><b>{b}</b><span>{c}</span></div>;
 }
-const DEMO = 'Your eyes stay here while the words come to you.'.split(' ');
 
 export function Cover({ book }: { book: BookMeta }) {
   const [url, setUrl] = useState<string>();
@@ -86,18 +86,18 @@ function Details({ book, done }: { book: BookMeta; done(patch?: Partial<BookMeta
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => ref.current?.showModal(), []);
   return (
-    <dialog ref={ref} onClose={() => done()} aria-label="Edit book details">
+    <dialog ref={ref} onClose={() => done()} aria-label={t.lib.editLabel}>
       <form onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         done({ title: String(f.get('title')).trim() || book.title, author: String(f.get('author')).trim() });
       }}>
-        <h2>Edit details</h2>
-        <label>Title<input name="title" defaultValue={book.title} autoFocus /></label>
-        <label>Author<input name="author" defaultValue={book.author} /></label>
+        <h2>{t.lib.edit}</h2>
+        <label>{t.lib.title}<input name="title" defaultValue={book.title} autoFocus /></label>
+        <label>{t.lib.author}<input name="author" defaultValue={book.author} /></label>
         <div className="row end">
-          <button type="button" className="btn" onClick={() => done()}>Cancel</button>
-          <button className="btn primary">Save</button>
+          <button type="button" className="btn" onClick={() => done()}>{t.lib.cancel}</button>
+          <button className="btn primary">{t.lib.save}</button>
         </div>
       </form>
     </dialog>
@@ -107,12 +107,12 @@ function Confirm({ book, done }: { book: BookMeta; done(yes: boolean): void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => ref.current?.showModal(), []);
   return (
-    <dialog ref={ref} onClose={() => done(false)} aria-label="Remove book">
-      <h2>Remove “{book.title}”?</h2>
-      <p>Your place, bookmarks and saved sentences in it are removed too. The file you added it from stays where it is.</p>
+    <dialog ref={ref} onClose={() => done(false)} aria-label={t.lib.removeLabel}>
+      <h2>{t.lib.removeAsk(book.title)}</h2>
+      <p>{t.lib.removeHint}</p>
       <div className="row end">
-        <button className="btn" autoFocus onClick={() => done(false)}>Keep it</button>
-        <button className="btn danger" onClick={() => done(true)}>Remove book</button>
+        <button className="btn" autoFocus onClick={() => done(false)}>{t.lib.keep}</button>
+        <button className="btn danger" onClick={() => done(true)}>{t.lib.removeLabel}</button>
       </div>
     </dialog>
   );
@@ -158,8 +158,8 @@ export function Library(p: Props) {
     const by: Record<Settings['sort'], (a: BookMeta, b: BookMeta) => number> = {
       recent: (a, b) => Math.max(b.openedAt ?? 0, b.addedAt) - Math.max(a.openedAt ?? 0, a.addedAt),
       added: (a, b) => b.addedAt - a.addedAt,
-      title: (a, b) => a.title.localeCompare(b.title),
-      author: (a, b) => a.author.localeCompare(b.author) || a.title.localeCompare(b.title),
+      title: (a, b) => a.title.localeCompare(b.title, t.code),
+      author: (a, b) => a.author.localeCompare(b.author, t.code) || a.title.localeCompare(b.title, t.code),
     };
     return list.sort(by[settings.sort]);
   }, [books, query, settings.sort]);
@@ -182,29 +182,29 @@ export function Library(p: Props) {
         onChange={(e) => { p.addFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
       <header className="libbar">
           <h1 className="logo"><Mark />inkdash</h1>
-          {(books.length > 0 || view !== 'books') && <nav className="views" aria-label="Views">
-            {([['books', 'Books'], ['free', 'Free books'], ['saved', 'Saved'], ['stats', 'Stats']] as const).map(([id, name]) =>
+          {(books.length > 0 || view !== 'books') && <nav className="views" aria-label={t.lib.views}>
+            {([['books', t.lib.books], ['free', t.lib.free], ['saved', t.lib.saved], ['stats', t.lib.stats]] as const).map(([id, name]) =>
               <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)}>{name}</button>)}
           </nav>}
-          <button className="icon" aria-label="Settings" title="Settings" aria-expanded={setup} onClick={() => setSetup(!setup)}><Icon name="sliders" /></button>
+          <button className="icon" data-do="settings" aria-label={t.settings} title={t.settings} aria-expanded={setup} onClick={() => setSetup(!setup)}><Icon name="sliders" /></button>
           {books.length > 0 && <>
             {(view === 'books' || view === 'saved') && <label className="search"><Icon name="search" size={18} />
-              <input type="search" placeholder="Search your library" aria-label="Search your library" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input type="search" placeholder={t.lib.search} aria-label={t.lib.search} value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>}
-            <button className="btn light" onClick={pick}><Icon name="plus" size={18} />Add books</button>
+            <button className="btn light" onClick={pick}><Icon name="plus" size={18} />{t.addBooks}</button>
           </>}
       </header>
       <div className="scroll" key={view}>
         {view === 'books' && current && !query && (
-          <section className="band current" aria-label="Current book">
+          <section className="band current" aria-label={t.lib.current}>
             <Cover book={current} />
             <div>
               <h2 lang={current.lang}>{current.title}</h2>
               <p>{[current.chapter && chapterName(current.chapter, current.lang).replace(/[.\s]+$/, ''), timeLeft(current, settings.wpm, true)].filter(Boolean).join('. ')}</p>
               <span className="bar"><i style={{ width: percent(current) }} /></span>
               <div className="row">
-                {current.words > 0 && <button className="btn primary big" onClick={() => p.open(current.id, 'fast')}><Icon name="play" size={22} />Keep reading fast</button>}
-                <button className="btn dark big" onClick={() => p.open(current.id, 'page')}>Open as pages</button>
+                {current.words > 0 && <button className="btn primary big" onClick={() => p.open(current.id, 'fast')}><Icon name="play" size={22} />{t.keepReadingFast}</button>}
+                <button className="btn dark big" onClick={() => p.open(current.id, 'page')}>{t.openAsPages}</button>
               </div>
             </div>
           </section>
@@ -214,26 +214,26 @@ export function Library(p: Props) {
         {jobs.map((j) => (
           <li key={j.key} data-state={j.state}>
             <strong>{j.name}</strong>
-            <span>{j.note ?? (j.state === 'reading' ? 'Adding…' : 'Waiting')}</span>
-            {j.state === 'failed' && <button className="icon" aria-label={`Dismiss ${j.name}`} onClick={() => p.dismiss(j.key)}><Icon name="close" size={16} /></button>}
+            <span>{j.note ?? (j.state === 'reading' ? t.add.reading : t.add.waiting)}</span>
+            {j.state === 'failed' && <button className="icon" aria-label={t.add.dismiss(j.name)} onClick={() => p.dismiss(j.key)}><Icon name="close" size={16} /></button>}
           </li>
         ))}
       </ul>}
 
       {view === 'free' ? <FreeBooks add={(file) => { p.addFiles([file]); setQuery(''); setView((v) => (v === 'free' ? 'books' : v)); }} /> : books.length === 0 ? (
         <main className="empty">
-          <Flash words={DEMO} />
-          <p>Add a book to start reading. Drop EPUB, PDF or TXT files here, or pick them from your computer.</p>
+          <Flash key={t.code} words={t.lib.demo} />
+          <p>{t.lib.empty}</p>
           <div className="row">
-            <button className="btn primary big" onClick={pick}><Icon name="plus" size={18} />Add books</button>
-            <button className="btn big" onClick={() => setView('free')}>Find free books</button>
+            <button className="btn primary big" onClick={pick}><Icon name="plus" size={18} />{t.addBooks}</button>
+            <button className="btn big" onClick={() => setView('free')}>{t.lib.findFree}</button>
           </div>
         </main>
       ) : view === 'stats' ? (
-        <main><div className="libhead"><h2>Your reading</h2></div><Stats finished={books.filter((b) => b.finished).length + settings.finishedRemoved} /></main>
+        <main><div className="libhead"><h2>{t.lib.statsHeading}</h2></div><Stats finished={books.filter((b) => b.finished).length + settings.finishedRemoved} /></main>
       ) : view === 'saved' ? (
         <main className="saved">
-          {savedIn.length === 0 && <p className="none">{query ? `Nothing saved matches “${query}”.` : 'While you read, press S to save the sentence or B to bookmark your place. They show up here.'}</p>}
+          {savedIn.length === 0 && <p className="none">{query ? t.lib.noSavedMatch(query) : t.lib.nothingSaved}</p>}
           {savedIn.map(({ book, list }) => (
             <section key={book.id}>
               <h2 lang={book.lang}>{book.title}</h2>
@@ -248,30 +248,30 @@ export function Library(p: Props) {
       ) : (
         <main>
           <div className="libhead">
-            <h2>Your library</h2>
-            <Select label="Sort books" value={settings.sort} set={(sort) => p.change({ sort: sort as Settings['sort'] })}
-              options={[{ value: 'recent', label: 'Last read' }, { value: 'added', label: 'Date added' }, { value: 'title', label: 'Title' }, { value: 'author', label: 'Author' }]} />
+            <h2>{t.lib.heading}</h2>
+            <Select label={t.lib.sort} value={settings.sort} set={(sort) => p.change({ sort: sort as Settings['sort'] })}
+              options={[{ value: 'recent', label: t.lib.recent }, { value: 'added', label: t.lib.added }, { value: 'title', label: t.lib.title }, { value: 'author', label: t.lib.author }]} />
           </div>
-          {shown.length === 0 && <p className="none">No book matches “{query}”.</p>}
+          {shown.length === 0 && <p className="none">{t.lib.noMatch(query)}</p>}
           <ul className="grid">
             {shown.map((b) => (
               <li key={b.id}>
-                <button className="bare" onClick={() => p.open(b.id, modeOf(b))} aria-label={`Open ${b.title}`}>
+                <button className="bare" onClick={() => p.open(b.id, modeOf(b))} aria-label={t.lib.open(b.title)}>
                   <Cover book={b} />
                   <span className="bar"><i style={{ width: percent(b) }} /></span>
                   <strong lang={b.lang}>{b.title}</strong>
                 </button>
                 <div className="sub">
                   <span>{timeLeft(b, settings.wpm)}</span>
-                  <button className="icon dots" aria-label={`Options for ${b.title}`} aria-expanded={menu === b.id} onClick={() => setMenu(menu === b.id ? null : b.id)}><Icon name="more" size={18} /></button>
+                  <button className="icon dots" aria-label={t.lib.options(b.title)} aria-expanded={menu === b.id} onClick={() => setMenu(menu === b.id ? null : b.id)}><Icon name="more" size={18} /></button>
                 </div>
                 {menu === b.id && (
                   <div className="menu">
-                    {b.words > 0 && <button onClick={() => p.open(b.id, 'fast')}>Read fast</button>}
-                    <button onClick={() => p.open(b.id, 'page')}>Open as pages</button>
-                    <button onClick={() => { setMenu(null); setEditing(b); }}>Edit details</button>
-                    {progressOf(b) > 0 && <button onClick={() => { setMenu(null); p.update(b.id, { position: b.start ?? 0, page: 0, finished: false }); }}>Start over</button>}
-                    <button className="red" onClick={() => { setMenu(null); setRemoving(b); }}>Remove</button>
+                    {b.words > 0 && <button onClick={() => p.open(b.id, 'fast')}>{t.readFast}</button>}
+                    <button onClick={() => p.open(b.id, 'page')}>{t.openAsPages}</button>
+                    <button onClick={() => { setMenu(null); setEditing(b); }}>{t.lib.edit}</button>
+                    {progressOf(b) > 0 && <button onClick={() => { setMenu(null); p.update(b.id, { position: b.start ?? 0, page: 0, finished: false }); }}>{t.lib.startOver}</button>}
+                    <button className="red" onClick={() => { setMenu(null); setRemoving(b); }}>{t.remove}</button>
                   </div>
                 )}
               </li>
@@ -282,7 +282,7 @@ export function Library(p: Props) {
       </div>
       {setup && <><div className="scrim" onClick={() => setSetup(false)} /><SettingsPanel settings={settings} change={p.change} folder={p.folder} setFolder={p.setFolder} /></>}
       <PadHints place="library" />
-      {drag > 0 && <div className="dropping"><p>Drop to add to your library</p></div>}
+      {drag > 0 && <div className="dropping"><p>{t.lib.drop}</p></div>}
       {editing && <Details book={editing} done={(patch) => { if (patch) p.update(editing.id, patch); setEditing(null); }} />}
       {removing && <Confirm book={removing} done={(yes) => { if (yes) void p.remove(removing.id); setRemoving(null); }} />}
     </div>

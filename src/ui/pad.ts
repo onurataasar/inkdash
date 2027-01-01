@@ -88,7 +88,7 @@ function act(b: PadButton, repeat: boolean) {
     else if (!top && (b === 'lb' || b === 'rb')) {
       const tabs = [...document.querySelectorAll<HTMLElement>('.views button')], at = tabs.findIndex((t) => t.ariaCurrent);
       tabs[at + (b === 'rb' ? 1 : -1)]?.click();
-    } else if (!top && b === 'menu') press('.libbar [aria-label=Settings]');
+    } else if (!top && b === 'menu') press('.libbar [data-do=settings]');
     return;
   }
   const fast = reader.dataset.mode === 'fast';
@@ -98,7 +98,7 @@ function act(b: PadButton, repeat: boolean) {
   const once: Partial<Record<PadButton, string>> = { right: 'Escape', left: 's', up: 'm', view: 'c' };
   if (keys[b]) key(keys[b], repeat);
   else if (repeat) return;
-  else if (b === 'menu') press('.reader [aria-label="Reading settings"]');
+  else if (b === 'menu') press('.reader [data-do=settings]');
   else if (once[b]) key(once[b]);
 }
 

@@ -3,9 +3,8 @@ import type { FreeBook, Shelf } from '../core/catalog';
 import { desktop } from '../platform';
 import { Icon } from './Icon';
 import { MadeCover } from './Library';
+import { languageName, t } from '../text';
 
-const names = new Intl.DisplayNames('en', { type: 'language' });
-const language = (code: string) => { try { return names.of(code) ?? code; } catch { return code; } };
 
 /** A cover that is only asked for when it comes into view. */
 function FreeCover({ book }: { book: FreeBook }) {
@@ -61,12 +60,12 @@ export function FreeBooks({ add }: { add(file: File): void }) {
     <ul className="grid">
       {books.map((b) => (
         <li key={b.id}>
-          <button className="bare" aria-label={`Add ${b.title}`} disabled={state[b.id] === 'busy'} onClick={() => void get(b)}>
+          <button className="bare" aria-label={t.free.addBook(b.title)} disabled={state[b.id] === 'busy'} onClick={() => void get(b)}>
             <FreeCover book={b} />
-            <span className="add" data-state={state[b.id]}>{state[b.id] === 'busy' ? 'Getting it…' : state[b.id] === 'failed' ? 'Failed. Try again' : <><Icon name="plus" size={16} />Add</>}</span>
+            <span className="add" data-state={state[b.id]}>{state[b.id] === 'busy' ? t.free.getting : state[b.id] === 'failed' ? t.free.failed : <><Icon name="plus" size={16} />{t.free.add}</>}</span>
           </button>
           <strong lang={b.lang} title={b.title}>{b.title}</strong>
-          <small>{[b.author, b.lang !== 'en' && language(b.lang)].filter(Boolean).join(', ')}</small>
+          <small>{[b.author, b.lang !== t.code && languageName(b.lang)].filter(Boolean).join(', ')}</small>
         </li>
       ))}
     </ul>
@@ -74,17 +73,17 @@ export function FreeBooks({ add }: { add(file: File): void }) {
 
   return (
     <main className="free">
-      <div className="libhead"><h2>Free books</h2></div>
+      <div className="libhead"><h2>{t.lib.free}</h2></div>
       <label className="search"><Icon name="search" size={20} />
-        <input type="search" autoFocus placeholder="Title or author" aria-label="Search free books" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input type="search" autoFocus placeholder={t.free.placeholder} aria-label={t.free.search} value={query} onChange={(e) => setQuery(e.target.value)} />
       </label>
       <p className="hint">
-        {failed ? <>The list of books could not be loaded. Check your connection. <button className="link" onClick={prepare}>Try again</button></>
-          : count === null ? 'Getting the list of books from Project Gutenberg…'
-            : <>{count.toLocaleString('en')} books from Project Gutenberg. They are free of copyright in the US. Elsewhere, check the rules of your country.</>}
+        {failed ? <>{t.free.offline} <button className="link" onClick={prepare}>{t.free.again}</button></>
+          : count === null ? t.free.loading
+            : t.free.about(count)}
       </p>
-      {found?.length === 0 && <p className="none">No free book matches “{query.trim()}”.</p>}
-      {found ? found.length > 0 && grid(found) : shelves.map((s) => <section key={s.name}><h3>{s.name}</h3>{grid(s.books)}</section>)}
+      {found?.length === 0 && <p className="none">{t.free.noMatch(query.trim())}</p>}
+      {found ? found.length > 0 && grid(found) : shelves.map((s) => <section key={s.name}><h3>{t.free.shelves[s.name]}</h3>{grid(s.books)}</section>)}
     </main>
   );
 }

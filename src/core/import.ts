@@ -2,6 +2,7 @@ import { CONTENT_VERSION, ImportError, type BookContent, type BookMeta, type Ass
 import { parseEpub } from './epub';
 import { gutenbergStart } from './gutenberg';
 import { parseTxt } from './txt';
+import { t } from '../text';
 
 export interface NewBook {
   meta: BookMeta;
@@ -16,9 +17,9 @@ export function detectFormat(name: string, data: Uint8Array): Format {
   const head = new TextDecoder('latin1').decode(data.subarray(0, 1024));
   if (head.includes('%PDF-')) return 'pdf';
   if (head.startsWith('PK') && (/\.epub$/i.test(name) || head.includes('application/epub+zip'))) return 'epub';
-  if (/\.(epub|pdf)$/i.test(name)) throw new ImportError(`This ${name.slice(-4).replace('.', '').toUpperCase()} file is damaged and cannot be opened.`);
+  if (/\.(epub|pdf)$/i.test(name)) throw new ImportError(t.add.damaged(name.slice(-4).replace('.', '').toUpperCase()));
   if (/\.(txt|text|md)$/i.test(name)) return 'txt';
-  throw new ImportError('Only EPUB, PDF and TXT files can be added.');
+  throw new ImportError(t.add.formats);
 }
 
 export async function bookId(data: Uint8Array): Promise<string> {

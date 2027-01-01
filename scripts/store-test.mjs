@@ -12,7 +12,9 @@ const dir = path.resolve(process.argv[2]);
 const built = path.join(dir, readdirSync(dir).find((f) => f.endsWith('.appx')));
 const work = mkdtempSync(path.join(tmpdir(), 'inkdash-store-'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const powershell = (command) => execFileSync('powershell', ['-NoProfile', '-Command', `$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; ${command}`], { encoding: 'utf8', timeout: 180000 }).trim();
+// PowerShell 7, which runs the build, would hand its own modules to this older one.
+const { PSModulePath: _, ...env } = process.env;
+const powershell = (command) => execFileSync('powershell', ['-NoProfile', '-Command', `$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; ${command}`], { encoding: 'utf8', timeout: 180000, env }).trim();
 const check = (ok, text) => { if (!ok) throw new Error(`Failed: ${text}`); console.log('OK:', text); };
 const stop = async () => { powershell('Stop-Process -Name Inkdash -Force -ErrorAction SilentlyContinue'); await sleep(2000); };
 

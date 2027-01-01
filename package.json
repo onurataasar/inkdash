@@ -15,7 +15,7 @@
     "test": "vitest run",
     "typecheck": "tsc",
     "dist": "npm run build && electron-builder --win",
-    "dist:store": "npm run build && electron-builder --win --config electron-builder.store.yml --publish never"
+    "dist:store": "npm run build && electron-builder --win appx --config electron-builder.store.yml --publish never"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.1",

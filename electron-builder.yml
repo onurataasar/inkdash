@@ -2,10 +2,11 @@
 appId: app.inkdash.desktop
 productName: Inkdash
 directories: { output: release, buildResources: build }
+publish: { provider: github, owner: onurataasar, repo: inkdash, releaseType: release }
 files: [dist, dist-electron, package.json, '!node_modules']
 win:
   target: [{ target: nsis, arch: [x64] }]
-  icon: build/icon.png
+  icon: build/icon.ico
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true

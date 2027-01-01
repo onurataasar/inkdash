@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ContentBuilder, countWords, flattenWords, sectionAt } from '../src/core/model';
 import { Pace, chunkEnd, endsSentence, focusIndex, nextSentence, previousSentence, splitAtFocus } from '../src/core/rsvp';
+import { withDefaults } from '../src/core/settings';
 import { decodeText, isHeading, paragraphs, parseTxt } from '../src/core/txt';
 import { buildPdfContent, pageOf, toLines, type Line } from '../src/core/pdf-text';
 
@@ -29,12 +30,18 @@ describe('words', () => {
   });
 });
 
+it('replaces themes of version 0.1', () => {
+  expect(withDefaults({ theme: 'sepia' as never, wpm: 450 })).toMatchObject({ theme: 'inkdash', wpm: 450 });
+});
+
 describe('fast mode', () => {
   it('puts the focus left of the middle and skips punctuation', () => {
     expect('a'[focusIndex('a')]).toBe('a');
     expect(focusIndex('“Hello')).toBe(2);
     expect(splitAtFocus(['reading'])).toEqual(['re', 'a', 'ding']);
     expect(splitAtFocus(['ışığında']).join('')).toBe('ışığında');
+    expect(splitAtFocus(['and', 'the', 'sea'])).toEqual(['and ', 't', 'he sea']);
+    expect(splitAtFocus(['a', 'b'])[1]).toMatch(/[ab]/);
   });
   it('never groups across a sentence, clause or paragraph', () => {
     const w = flat('I am here. Now go, please', 'Next one');

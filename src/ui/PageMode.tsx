@@ -1,18 +1,25 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { countWords, sectionAt, type BookContent } from '../core/model';
+import { countWords, sectionAt, type BookContent, type FlatWords } from '../core/model';
+import { nextSentence, sentenceStart } from '../core/rsvp';
 import type { Settings } from '../core/settings';
 import { BlockView } from './blocks';
 import { Icon } from './Icon';
 
 interface Props {
-  id: string; content: BookContent; lang?: string; start: number; jump: number; settings: Settings;
+  id: string; content: BookContent; words: FlatWords; lang?: string; start: number; jump: number; settings: Settings;
   move(word: number, finished?: boolean): void;
+  /** Set beside the fast mode: shows the words from `start` up to here and turns pages by itself. */
+  follow?: number;
 }
 type Target = { section: number; to: 'start' | 'end' | number };
-const GAP = 72;
+/** Space around the text of one page, and the line between two pages. */
+const PAD = 60, PAD_Y = 44, LINE = 2;
 
 /** Lays a section out in CSS columns and shows one screen of them at a time. */
-export function PageMode({ id, content, lang, start, jump, settings, move }: Props) {
+export function PageMode({ id, content, words, lang, start, jump, settings, move, follow }: Props) {
+  const beside = follow !== undefined;
+  const pad = beside ? 36 : PAD, padY = beside ? 30 : PAD_Y;
+  const GAP = 2 * pad + LINE;
   const find = (word: number): Target => ({ section: word === 0 ? 0 : sectionAt(content, word), to: word });
   const [target, setTarget] = useState<Target>(() => find(start));
   const [room, setRoom] = useState({ w: 0, h: 0 });
@@ -32,9 +39,10 @@ export function PageMode({ id, content, lang, start, jump, settings, move }: Pro
     return () => o.disconnect();
   }, []);
 
-  const lineMax = settings.pageSize * 34;
-  const cols = settings.columns === 'auto' && room.w >= 1060 ? 2 : 1;
-  const colW = Math.floor(Math.min(lineMax, (room.w - 2 * 64 - (cols - 1) * GAP) / cols));
+  const lineMax = settings.pageSize * 36;
+  const cols = settings.columns === 'auto' && room.w >= 900 ? 2 : 1;
+  const colW = Math.floor(Math.min(lineMax, (room.w - 2 * pad - (cols - 1) * GAP) / cols));
+  const height = room.h - 2 * padY;
   const step = (colW + GAP) * cols;
 
   const wordAt = useCallback((s: number): number | undefined => {
@@ -99,6 +107,7 @@ export function PageMode({ id, content, lang, start, jump, settings, move }: Pro
   turnRef.current = turn;
 
   useEffect(() => {
+    if (beside) return;
     const key = (e: KeyboardEvent) => {
       if ((e.target as Element).matches('input:not([type=range]), select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
       if (['ArrowRight', 'PageDown', 'ArrowDown'].includes(e.key) || (e.key === ' ' && !e.shiftKey)) { e.preventDefault(); turnRef.current(1); }
@@ -106,34 +115,66 @@ export function PageMode({ id, content, lang, start, jump, settings, move }: Pro
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
-  }, []);
+  }, [beside]);
   const wheel = useRef(0);
 
   const ready = useCallback(() => setImages((n) => n + 1), []);
+  // The sentence at the current place is highlighted.
+  const from = beside ? -1 : content.words ? sentenceStart(words, start) : 0;
+  const next = content.words ? nextSentence(words, start) : 0;
+  const to = beside ? -1 : next > start ? next : start + 1;
   const blocks = useMemo(() => {
     let at = section.start;
-    return section.blocks.map((b, i) => { const s = at; at += countWords(b.t); return <BlockView key={`${section.start}-${i}`} block={b} start={s} id={id} ready={ready} />; });
-  }, [section, id, ready]);
+    return section.blocks.map((b, i) => {
+      const s = at;
+      at += countWords(b.t);
+      return <BlockView key={`${section.start}-${i}`} block={b} start={s} id={id} ready={ready} {...(from < at && to > s ? { from, to } : {})} />;
+    });
+  }, [section, id, ready, from, to]);
 
+  // Beside the fast mode the words change many times a second, so they are
+  // marked directly instead of rendering the page again.
+  useLayoutEffect(() => {
+    if (follow === undefined || !flow.current) return;
+    if (start < section.start || start >= section.start + section.words) { setTarget(find(start)); return; }
+    const box = flow.current;
+    const marked: Element[] = [];
+    for (let w = start; w < follow; w++) { const el = box.querySelector(`[data-w="${w}"]`); if (el) marked.push(el); }
+    marked.forEach((el) => el.classList.add('here'));
+    if (marked[0]) {
+      const s = Math.floor((marked[0].getBoundingClientRect().left - box.getBoundingClientRect().left + 2) / step);
+      if (s !== spread) setTarget({ section: target.section, to: start });
+    }
+    return () => marked.forEach((el) => el.classList.remove('here'));
+  }, [start, follow, section, spread, step, blocks]);
+
+  const Box = beside ? 'aside' : 'main';
   return (
-    <main className="pages" onWheel={(e) => {
+    <Box className="pages" aria-label={beside ? 'Page' : undefined} onWheel={(e) => {
+      if (beside) return;
       if (Math.abs(e.deltaY) < 15 || e.timeStamp - wheel.current < 250) return;
       wheel.current = e.timeStamp;
       turn(e.deltaY > 0 ? 1 : -1);
     }}>
-      <button className="edge" aria-label="Previous page" disabled={target.section === 0 && spread === 0} onClick={() => turn(-1)}><Icon name="back" /></button>
+      {beside ? <span /> : <button className="edge" aria-label="Previous page" disabled={target.section === 0 && spread === 0} onClick={() => turn(-1)}><Icon name="back" /></button>}
       <div className="area" ref={area}>
         {room.w > 0 && (
-          <div className="sheet" style={{ width: step - GAP }}>
-            <div className="flow" ref={flow} lang={lang} data-font={settings.pageFont} data-testid="flow" style={{
-              fontSize: settings.pageSize, lineHeight: settings.lineHeight, columnWidth: colW, columnGap: GAP, height: room.h,
-              transform: `translateX(${-spread * step}px)`, '--page-h': `${room.h}px`,
-            } as React.CSSProperties}>{blocks}</div>
+          <div className="sheet" style={{ width: step - LINE }} onClick={(e) => {
+            const w = (e.target as Element).closest<HTMLElement>('[data-w]');
+            if (!w || getSelection()?.toString()) return;
+            const word = Number(w.dataset.w);
+            if (!beside) setTarget({ section: target.section, to: word });
+            move(word, false);
+          }}>
+            {cols === 2 && <i className="fold" />}
+            <div className="window" style={{ width: step - GAP, height }}><div className="flow" ref={flow} lang={lang} data-font={settings.pageFont} data-testid="flow" style={{
+              fontSize: settings.pageSize, lineHeight: settings.lineHeight, columnWidth: colW, columnGap: GAP, height,
+              transform: `translateX(${-spread * step}px)`, '--page-h': `${height}px`,
+            } as React.CSSProperties}>{blocks}</div></div>
           </div>
         )}
       </div>
-      <button className="edge" aria-label={atEnd ? 'Mark as finished' : 'Next page'} onClick={() => turn(1)}><Icon name="next" /></button>
-      <span className="folio">Page {spread + 1} of {spreads} in this part</span>
-    </main>
+      {!beside && <button className="edge" aria-label={atEnd ? 'Mark as finished' : 'Next page'} onClick={() => turn(1)}><Icon name="next" /></button>}
+    </Box>
   );
 }

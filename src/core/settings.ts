@@ -1,13 +1,21 @@
-export const ACCENTS = ['red', 'orange', 'green', 'blue', 'violet'] as const;
+export const THEMES = [['inkdash', 'Inkdash'], ['press', 'Press'], ['marker', 'Marker'], ['paper', 'Paper'], ['night', 'Night']] as const;
+/** Where the word can go, as parts of the reading area's width and height. */
+export const WORD_AREA = { x: [0.2, 0.8], y: [0.1, 0.9] } as const;
+
 export interface Settings {
+  theme: (typeof THEMES)[number][0];
   openIn: 'fast' | 'page';
-  theme: 'system' | 'light' | 'sepia' | 'dark';
-  accent: (typeof ACCENTS)[number];
   wpm: number;
   chunk: 1 | 2 | 3;
+  /** Colour one focus letter, or give every word a colour of its own. */
   highlight: 'letter' | 'all';
-  fastSize: number;
-  fastFont: 'sans' | 'serif';
+  /** Multiplies the word size of the design. */
+  fastScale: number;
+  /** Where the word is shown in fast mode. */
+  wordX: number;
+  wordY: number;
+  /** Show the book page next to the word in fast mode. */
+  showPage: boolean;
   pauses: boolean;
   ramp: boolean;
   pageSize: number;
@@ -15,9 +23,18 @@ export interface Settings {
   lineHeight: number;
   columns: 'auto' | 'one';
   pdfView: 'original' | 'text';
+  autoUpdate: boolean;
   sort: 'recent' | 'added' | 'title' | 'author';
 }
 export const DEFAULTS: Settings = {
-  openIn: 'fast', theme: 'system', accent: 'red', wpm: 300, chunk: 1, highlight: 'letter', fastSize: 72, fastFont: 'sans',
-  pauses: true, ramp: true, pageSize: 19, pageFont: 'serif', lineHeight: 1.6, columns: 'auto', pdfView: 'original', sort: 'recent',
+  theme: 'inkdash', openIn: 'fast', wpm: 300, chunk: 1, highlight: 'letter', fastScale: 1, wordX: 0.5, wordY: 0.42, showPage: false, autoUpdate: true, pauses: true, ramp: true,
+  pageSize: 21, pageFont: 'serif', lineHeight: 1.55, columns: 'auto', pdfView: 'original', sort: 'recent',
 };
+export const PAGE_SIZE = { min: 15, max: 34 };
+
+/** Fills gaps in saved settings. Version 0.1 had other themes, which become the default one. */
+export function withDefaults(saved: Partial<Settings>): Settings {
+  const s = { ...DEFAULTS, ...saved };
+  if (!THEMES.some(([id]) => id === s.theme)) s.theme = DEFAULTS.theme;
+  return s;
+}

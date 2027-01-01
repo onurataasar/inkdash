@@ -4,7 +4,8 @@ import { formatMinutes, splitAtFocus } from '../core/rsvp';
 import type { Settings } from '../core/settings';
 import { store } from '../platform';
 import type { ImportJob, Mode, SetSettings } from './App';
-import { Icon } from './Icon';
+import { Icon, Mark } from './Icon';
+import { SettingsPanel } from './SettingsPanel';
 
 interface Props {
   books: BookMeta[]; settings: Settings; change: SetSettings; jobs: ImportJob[];
@@ -16,6 +17,13 @@ export function progressOf(b: BookMeta): number {
   if (b.finished) return 1;
   if (!b.words) return b.pages ? (b.page ?? 0) / b.pages : 0;
   return Math.min(b.position / b.words, 0.99);
+}
+function timeLeft(b: BookMeta, wpm: number, long = false): string {
+  if (b.finished) return 'Finished';
+  if (!b.words) return b.pages === 1 ? '1 page' : `${b.pages} pages`;
+  const time = formatMinutes((b.words - b.position) / wpm);
+  if (long) return `${time[0].toUpperCase()}${time.slice(1)} left at ${wpm} words a minute.`;
+  return b.position ? `${time} left` : time;
 }
 const percent = (b: BookMeta) => `${Math.floor(progressOf(b) * 100)}%`;
 
@@ -44,16 +52,24 @@ export function Cover({ book }: { book: BookMeta }) {
     return () => { gone = true; if (made) URL.revokeObjectURL(made); };
   }, [book.id, book.cover]);
   if (book.cover) return <div className="cover">{url && <img src={url} alt="" draggable={false} />}</div>;
-  const word = book.title.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), '');
-  const [a, b, c] = splitAtFocus([word]);
-  const at = book.title.indexOf(word);
+  const art = parseInt(book.id.slice(0, 2), 16) % ART.length;
   return (
-    <div className="cover made" data-tone={parseInt(book.id.slice(0, 2), 16) % 5}>
-      <p lang={book.lang}>{book.title.slice(0, at)}{a}<b>{b}</b>{c}{book.title.slice(at + word.length)}</p>
+    <div className="cover made" data-tone={parseInt(book.id.slice(2, 4), 16) % 6}>
+      <svg viewBox="0 0 200 300" aria-hidden="true">{ART[art]}</svg>
+      <p lang={book.lang}>{book.title}</p>
       <small>{book.author}</small>
     </div>
   );
 }
+/** Shapes for books without a cover image. --a and --b come from the cover's tone. */
+const A = { fill: 'var(--a)' }, B = { fill: 'var(--b)' };
+const ART = [
+  <><circle cx="130" cy="192" r="66" style={A} /><circle cx="130" cy="192" r="40" style={B} /></>,
+  <><circle cx="74" cy="196" r="52" style={A} /><circle cx="126" cy="196" r="52" style={B} /></>,
+  <><path d="M0 196C40 174 70 214 104 194S168 176 200 196V248C160 232 130 262 96 244S36 232 0 252Z" style={A} /><circle cx="146" cy="158" r="20" style={B} /></>,
+  <><ellipse cx="100" cy="196" rx="84" ry="52" style={A} /><ellipse cx="110" cy="204" rx="56" ry="33" style={B} /></>,
+  <><path d="M100 130A62 62 0 0 0 100 254Z" style={A} /><path d="M100 130A62 62 0 0 1 100 254Z" style={B} /></>,
+];
 
 function Details({ book, done }: { book: BookMeta; done(patch?: Partial<BookMeta>): void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -98,7 +114,15 @@ export function Library(p: Props) {
   const [menu, setMenu] = useState<string | null>(null);
   const [editing, setEditing] = useState<BookMeta | null>(null);
   const [removing, setRemoving] = useState<BookMeta | null>(null);
+  const [setup, setSetup] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!setup) return;
+    const shut = (e: KeyboardEvent) => { if (e.key === 'Escape') setSetup(false); };
+    addEventListener('keydown', shut);
+    return () => removeEventListener('keydown', shut);
+  }, [setup]);
 
   useEffect(() => {
     if (!menu) return;
@@ -135,18 +159,31 @@ export function Library(p: Props) {
       onDrop={(e) => { e.preventDefault(); setDrag(0); p.addFiles([...e.dataTransfer.files]); }}>
       <input ref={input} type="file" hidden multiple accept=".epub,.pdf,.txt" data-testid="files"
         onChange={(e) => { p.addFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
-      <header className="libbar">
-        <h1 className="logo" aria-label="Inkdash">In<b>k</b>dash</h1>
-        {books.length > 0 && <>
-          <label className="search"><Icon name="search" size={18} />
-            <input type="search" placeholder="Search title or author" aria-label="Search title or author" value={query} onChange={(e) => setQuery(e.target.value)} />
-          </label>
-          <select aria-label="Sort books" value={settings.sort} onChange={(e) => p.change({ sort: e.target.value as Settings['sort'] })}>
-            <option value="recent">Last read</option><option value="added">Date added</option>
-            <option value="title">Title</option><option value="author">Author</option>
-          </select>
-          <button className="btn primary" onClick={pick}><Icon name="plus" size={18} />Add books</button>
-        </>}
+      <header className="band">
+        <div className="libbar">
+          <h1 className="logo"><Mark />inkdash</h1>
+          <button className="icon" aria-label="Settings" title="Settings" aria-expanded={setup} onClick={() => setSetup(!setup)}><Icon name="sliders" /></button>
+          {books.length > 0 && <>
+            <label className="search"><Icon name="search" size={18} />
+              <input type="search" placeholder="Search your library" aria-label="Search your library" value={query} onChange={(e) => setQuery(e.target.value)} />
+            </label>
+            <button className="btn light" onClick={pick}><Icon name="plus" size={18} />Add books</button>
+          </>}
+        </div>
+        {current && !query && (
+          <section className="current" aria-label="Current book">
+            <Cover book={current} />
+            <div>
+              <h2 lang={current.lang}>{current.title}</h2>
+              <p>{[current.chapter?.replace(/[.\s]+$/, ''), timeLeft(current, settings.wpm, true)].filter(Boolean).join('. ')}</p>
+              <span className="bar"><i style={{ width: percent(current) }} /></span>
+              <div className="row">
+                {current.words > 0 && <button className="btn primary big" onClick={() => p.open(current.id, 'fast')}><Icon name="play" size={22} />Keep reading fast</button>}
+                <button className="btn dark big" onClick={() => p.open(current.id, 'page')}>Open as pages</button>
+              </div>
+            </div>
+          </section>
+        )}
       </header>
 
       {jobs.length > 0 && <ul className="jobs" aria-live="polite">
@@ -167,23 +204,13 @@ export function Library(p: Props) {
         </main>
       ) : (
         <main>
-          {current && !query && (
-            <section className="current" aria-label="Continue reading">
-              <button className="bare" tabIndex={-1} aria-hidden="true" onClick={() => p.open(current.id, modeOf(current))}><Cover book={current} /></button>
-              <div>
-                <h2 lang={current.lang}>{current.title}</h2>
-                {current.author && <p className="by">{current.author}</p>}
-                <p className="stat">
-                  {percent(current)} read
-                  {current.words > 0 && `, ${formatMinutes((current.words - current.position) / settings.wpm)} left at ${settings.wpm} words a minute`}
-                </p>
-                <div className="row">
-                  {current.words > 0 && <button className="btn primary big" onClick={() => p.open(current.id, 'fast')}><Icon name="play" size={18} />Fast read</button>}
-                  <button className="btn big" onClick={() => p.open(current.id, 'page')}>Read pages</button>
-                </div>
-              </div>
-            </section>
-          )}
+          <div className="libhead">
+            <h2>Your library</h2>
+            <select aria-label="Sort books" value={settings.sort} onChange={(e) => p.change({ sort: e.target.value as Settings['sort'] })}>
+              <option value="recent">Last read</option><option value="added">Date added</option>
+              <option value="title">Title</option><option value="author">Author</option>
+            </select>
+          </div>
           {shown.length === 0 && <p className="none">No book matches “{query}”.</p>}
           <ul className="grid">
             {shown.map((b) => (
@@ -194,13 +221,13 @@ export function Library(p: Props) {
                   <strong lang={b.lang}>{b.title}</strong>
                 </button>
                 <div className="sub">
-                  <span>{b.author || b.format.toUpperCase()}</span>
+                  <span>{timeLeft(b, settings.wpm)}</span>
                   <button className="icon dots" aria-label={`Options for ${b.title}`} aria-expanded={menu === b.id} onClick={() => setMenu(menu === b.id ? null : b.id)}><Icon name="more" size={18} /></button>
                 </div>
                 {menu === b.id && (
                   <div className="menu">
-                    {b.words > 0 && <button onClick={() => p.open(b.id, 'fast')}>Fast read</button>}
-                    <button onClick={() => p.open(b.id, 'page')}>Read pages</button>
+                    {b.words > 0 && <button onClick={() => p.open(b.id, 'fast')}>Read fast</button>}
+                    <button onClick={() => p.open(b.id, 'page')}>Open as pages</button>
                     <button onClick={() => { setMenu(null); setEditing(b); }}>Edit details</button>
                     {progressOf(b) > 0 && <button onClick={() => { setMenu(null); p.update(b.id, { position: 0, page: 0, finished: false }); }}>Start over</button>}
                     <button className="red" onClick={() => { setMenu(null); setRemoving(b); }}>Remove</button>
@@ -211,6 +238,7 @@ export function Library(p: Props) {
           </ul>
         </main>
       )}
+      {setup && <><div className="scrim" onClick={() => setSetup(false)} /><SettingsPanel settings={settings} change={p.change} /></>}
       {drag > 0 && <div className="dropping"><p>Drop to add to your library</p></div>}
       {editing && <Details book={editing} done={(patch) => { if (patch) p.update(editing.id, patch); setEditing(null); }} />}
       {removing && <Confirm book={removing} done={(yes) => { if (yes) void p.remove(removing.id); setRemoving(null); }} />}

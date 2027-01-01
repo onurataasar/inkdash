@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { flattenWords, tocAt, type BookContent, type BookMeta } from '../core/model';
+import { chapterEnd, flattenWords, tocAt, type BookContent, type BookMeta } from '../core/model';
 import { pageOf } from '../core/pdf-text';
 import { formatMinutes } from '../core/rsvp';
-import type { Settings } from '../core/settings';
+import { PAGE_SIZE, type Settings } from '../core/settings';
 import { store } from '../platform';
 import type { Mode, SetSettings } from './App';
 import { FastMode } from './FastMode';
@@ -32,6 +32,10 @@ export function Reader({ book, startMode, settings, change, update, close }: Pro
   }, [book.id]);
   const words = useMemo(() => content && flattenWords(content), [content]);
 
+  const chapter = content ? content.toc[tocAt(content, place.word)]?.title ?? '' : undefined;
+  const chapterRef = useRef(chapter);
+  chapterRef.current = chapter;
+
   // Saving: at most once a second while reading, and at once on leaving.
   const latest = useRef<{ place: Place; finished?: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -40,7 +44,7 @@ export function Reader({ book, startMode, settings, change, update, close }: Pro
     timer.current = undefined;
     const l = latest.current;
     latest.current = null;
-    if (l) update(book.id, { position: l.place.word, page: l.place.page, finished: l.finished, openedAt: Date.now() });
+    if (l) update(book.id, { position: l.place.word, page: l.place.page, finished: l.finished, openedAt: Date.now(), chapter: chapterRef.current });
   }, [book.id, update]);
   const save = useCallback((next: Place, finished?: boolean) => {
     latest.current = { place: next, finished: finished ?? latest.current?.finished };
@@ -76,6 +80,7 @@ export function Reader({ book, startMode, settings, change, update, close }: Pro
       } else if (e.key === 'Tab') return;
       else if (e.key === 'm' || e.key === 'M') { if (canFast) swap(shownMode === 'fast' ? 'page' : 'fast'); }
       else if (e.key === 'c' || e.key === 'C') { setPlaying(false); setPanel((x) => (x === 'toc' ? null : 'toc')); }
+      else if ((e.key === 'p' || e.key === 'P') && shownMode === 'fast') change({ showPage: !settings.showPage });
       else if (e.key === 'F11' || e.key === 'f' || e.key === 'F') {
         e.preventDefault();
         void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
@@ -83,7 +88,7 @@ export function Reader({ book, startMode, settings, change, update, close }: Pro
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
-  }, [panel, playing, close, swap, shownMode, canFast]);
+  }, [panel, playing, close, swap, shownMode, canFast, change, settings.showPage]);
 
   if (failed) {
     return <div className="reader"><div className="blank"><p>This book’s files could not be read. Remove it from the library and add it again.</p>
@@ -91,49 +96,65 @@ export function Reader({ book, startMode, settings, change, update, close }: Pro
   }
   if (!content || !words) return <div className="reader" />;
 
-  const chapter = tocAt(content, place.word);
+  const entry = tocAt(content, place.word);
   const scanned = content.words === 0;
   const pages = content.pageStarts?.length ?? 1;
   const at = scanned ? (place.page ?? 0) / Math.max(1, pages - 1) : place.word / Math.max(1, content.words - 1);
 
+  const original = book.format === 'pdf' && (settings.pdfView === 'original' || scanned);
+  const size = (by: number) => change({ pageSize: Math.max(PAGE_SIZE.min, Math.min(PAGE_SIZE.max, settings.pageSize + by)) });
+  const progress = (
+    <div className="progress">
+      <span>{Math.floor(at * 100)}%{shownMode === 'page' && ' read'}</span>
+      <input type="range" aria-label="Place in book" min={0} max={1000} value={Math.round(at * 1000)}
+        style={{ '--fill': `${at * 100}%` } as React.CSSProperties}
+        onChange={(e) => {
+          const f = Number(e.target.value) / 1000;
+          if (scanned) jumpTo(0, Math.round(f * (pages - 1))); else jumpTo(Math.round(f * (content.words - 1)));
+        }} onKeyDown={(e) => { if (e.key.startsWith('Arrow')) e.preventDefault(); }} />
+      {!scanned && <span className="left">
+        {content.toc.length > 1 && <>{formatMinutes((chapterEnd(content, place.word) - place.word) / settings.wpm)} in chapter, </>}
+        {formatMinutes((content.words - place.word) / settings.wpm)} in book
+      </span>}
+    </div>
+  );
+
   return (
     <div className="reader" data-playing={playing} data-mode={shownMode}>
       <header className="bar-top">
-        <div className="row">
-          <button className="icon" aria-label="Back to library" title="Back to library (Esc)" onClick={close}><Icon name="back" /></button>
-          <span className="name" lang={book.lang}>{book.title}</span>
-        </div>
-        <div className="seg" role="group" aria-label="Reading mode">
-          <button aria-pressed={shownMode === 'fast'} disabled={!canFast} title={canFast ? 'Switch mode (M)' : 'This PDF has no text, only pictures of pages'} onClick={() => swap('fast')}>Fast</button>
-          <button aria-pressed={shownMode === 'page'} title="Switch mode (M)" onClick={() => swap('page')}>Pages</button>
-        </div>
-        <div className="row end">
-          <button className="icon" aria-label="Full screen" title="Full screen (F)" onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}><Icon name="full" /></button>
+        <button className="round" aria-label="Back to library" title="Back to library (Esc)" onClick={close}><Icon name="back" size={22} /></button>
+        <div className="name"><span lang={book.lang}>{book.title}</span> <span className="chap" lang={book.lang}>{chapter}</span></div>
+        {shownMode === 'fast' ? (
+          <div className="row colour" role="group" aria-label="Colour">
+            <span>Colour</span>
+            <button className="btn" aria-pressed={settings.highlight === 'letter'} onClick={() => change({ highlight: 'letter' })}>One letter</button>
+            <button className="btn" aria-pressed={settings.highlight === 'all'} onClick={() => change({ highlight: 'all' })}>Every word</button>
+          </div>
+        ) : !original && (
+          <div className="row">
+            <button className="round small" aria-label="Smaller text" onClick={() => size(-1)}>A</button>
+            <button className="round large" aria-label="Larger text" onClick={() => size(1)}>A</button>
+          </div>
+        )}
+        <div className="row tools">
+          {shownMode === 'fast' && <button className="icon" aria-label="Show the page" title="Show the page (P)" aria-pressed={settings.showPage} onClick={() => change({ showPage: !settings.showPage })}><Icon name="book" /></button>}
           <button className="icon" aria-label="Contents" title="Contents (C)" aria-expanded={panel === 'toc'} onClick={() => { setPlaying(false); setPanel(panel === 'toc' ? null : 'toc'); }}><Icon name="list" /></button>
-          <button className="icon aa" aria-label="Reading settings" title="Reading settings" aria-expanded={panel === 'settings'} onClick={() => { setPlaying(false); setPanel(panel === 'settings' ? null : 'settings'); }}>Aa</button>
+          <button className="icon" aria-label="Reading settings" title="Reading settings" aria-expanded={panel === 'settings'} onClick={() => { setPlaying(false); setPanel(panel === 'settings' ? null : 'settings'); }}><Icon name="sliders" /></button>
+          <button className="icon" aria-label="Full screen" title="Full screen (F)" onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}><Icon name="full" /></button>
         </div>
+        {shownMode === 'fast'
+          ? <button className="link" title="Switch mode (M)" onClick={() => swap('page')}>Switch to pages</button>
+          : canFast && <button className="btn primary" title="Switch mode (M)" onClick={() => swap('fast')}><Icon name="play" />Read fast from here</button>}
       </header>
 
       {shownMode === 'fast'
-        ? <FastMode content={content} words={words} lang={book.lang} start={place.word} jump={jump} settings={settings} change={change}
-            playing={playing} setPlaying={setPlaying} move={moveWord} />
-        : book.format === 'pdf' && (settings.pdfView === 'original' || scanned)
+        ? <FastMode id={book.id} content={content} words={words} lang={book.lang} start={place.word} jump={jump} settings={settings} change={change}
+            playing={playing} setPlaying={setPlaying} move={moveWord} progress={progress} />
+        : original
           ? <PdfMode id={book.id} content={content} place={place} jump={jump} move={move} />
-          : <PageMode id={book.id} content={content} lang={book.lang} start={place.word} jump={jump} settings={settings} move={moveWord} />}
+          : <PageMode id={book.id} content={content} words={words} lang={book.lang} start={place.word} jump={jump} settings={settings} move={moveWord} />}
 
-      <footer className="bar-bottom">
-        <input type="range" aria-label="Place in book" min={0} max={1000} value={Math.round(at * 1000)}
-          style={{ '--fill': `${at * 100}%` } as React.CSSProperties}
-          onChange={(e) => {
-            const f = Number(e.target.value) / 1000;
-            if (scanned) jumpTo(0, Math.round(f * (pages - 1))); else jumpTo(Math.round(f * (content.words - 1)));
-          }} onKeyDown={(e) => { if (e.key.startsWith('Arrow')) e.preventDefault(); }} />
-        <div className="row facts">
-          <span className="chap">{content.toc[chapter]?.title ?? ''}</span>
-          <span>{Math.floor(at * 100)}%</span>
-          <span className="left">{!scanned && `${formatMinutes((content.words - place.word) / settings.wpm)} left at ${settings.wpm} wpm`}</span>
-        </div>
-      </footer>
+      {shownMode === 'page' && <footer className="bar-bottom">{progress}</footer>}
 
       {panel && <div className="scrim" onClick={() => setPanel(null)} />}
       {panel === 'toc' && (
@@ -142,8 +163,8 @@ export function Reader({ book, startMode, settings, change, update, close }: Pro
           {content.toc.length === 0 && <p className="hint">This book has no chapter list. Use the bar at the bottom to move around.</p>}
           <ol className="toc">
             {content.toc.map((t, i) => (
-              <li key={i}><button aria-current={i === chapter} style={{ paddingLeft: 12 + Math.min(t.depth, 4) * 16 }}
-                ref={i === chapter ? (el) => el?.scrollIntoView({ block: 'center' }) : undefined}
+              <li key={i}><button aria-current={i === entry} style={{ paddingLeft: 12 + Math.min(t.depth, 4) * 16 }}
+                ref={i === entry ? (el) => el?.scrollIntoView({ block: 'center' }) : undefined}
                 onClick={() => { jumpTo(Math.min(t.word, Math.max(0, content.words - 1))); setPanel(null); }}>{t.title}</button></li>
             ))}
           </ol>

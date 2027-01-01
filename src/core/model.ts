@@ -44,6 +44,8 @@ export interface BookMeta {
   /** PDF page last shown; needed because scanned pages have no words. */
   page?: number;
   finished?: boolean;
+  /** Title of the chapter at `position`, for the library. */
+  chapter?: string;
 }
 
 export interface Asset { name: string; data: Uint8Array }
@@ -141,6 +143,11 @@ export function sectionAt(content: BookContent, word: number): number {
     if (s[mid].start <= word) lo = mid; else hi = mid - 1;
   }
   return lo;
+}
+
+/** Word index at which the chapter of `word` ends. */
+export function chapterEnd(content: BookContent, word: number): number {
+  return content.toc.find((t) => t.word > word)?.word ?? content.words;
 }
 
 export function tocAt(content: BookContent, word: number): number {

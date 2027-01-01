@@ -1,0 +1,94 @@
+/* The look of Inkdash. The first block is the default theme; the others below
+   change colours only. In every theme --highlight marks the reader's place and
+   nothing else. Add a theme here and in src/core/settings.ts. */
+:root, [data-theme] {
+  color-scheme: dark;
+  /* surfaces */
+  --bg: #2b0f19;            /* app background, player background */
+  --surface: #401a28;       /* library header, secondary buttons, progress track */
+  --page: #371522;          /* page mode sheet */
+  /* text */
+  --text: #f8e4e4;
+  --text-page: #f3dfdc;     /* body text in page mode */
+  --text-muted: #cfa6ae;
+  --text-ghost: #b98a94;    /* previous and next words in the player */
+  --on-accent: #2b0f19;     /* text on rose, yellow or light buttons */
+  /* accents */
+  --accent: #ff8fa3;        /* words in the player, main button, headings in page mode */
+  --highlight: #e9f23a;     /* ONLY the focus letter, progress, current place, focus ring */
+  --word: var(--accent);        /* words in the player */
+  --heading: var(--accent);     /* headings in page mode */
+  --focus: var(--highlight);    /* the focus letter */
+  --focus-back: transparent;    /* behind the focus letter */
+  --on-highlight: #2b0f19;      /* text on the highlight */
+  --on-text: #2b0f19;           /* text on light buttons */
+  --progress: var(--highlight);
+  --ring: var(--highlight);
+  --band: var(--surface);       /* library header */
+  --band-text: var(--text);
+  --band-field: var(--bg);      /* search field and second button in the header */
+  /* "Every word" colour mode cycles through these three by word position */
+  --word-1: #ff8fa3;
+  --word-2: #ffd98a;
+  --word-3: #8fe0d6;
+  /* covers of books without an image; the same in every theme */
+  --cover-rose: #ff8fa3;
+  --cover-ink: #2b0f19;
+  --cover-cream: #f8e4e4;
+  --cover-gold: #ffd98a;
+  --cover-mint: #8fe0d6;
+  --cover-crimson: #a8324f;
+  --cover-teal: #2f7f78;
+  --cover-orange: #e8663d;
+  --brand-on-light: #8c1f3d; /* logo on white */
+  /* type: bundled with the app, under the SIL Open Font License */
+  --font-display: 'Gabarito Variable', 'Gabarito', sans-serif;                    /* 500, 700: titles, player words */
+  --font-ui: 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', sans-serif;       /* 400, 600, 700 */
+  --font-page: 'Newsreader Variable', 'Newsreader', serif;                          /* 400: page mode text */
+  /* player word size by words shown */
+  --word-size-1: min(150px, 12vw);
+  --word-size-2: min(96px, 7.4vw);
+  --word-size-3: min(74px, 5.6vw);
+  /* shape */
+  --radius-cover: 6px;
+  --radius-sheet: 10px;
+  --radius-pill: 999px;     /* buttons 46 to 52px high, play button 76px round */
+}
+
+/* Blue and orange ink on white paper. */
+[data-theme='press'] {
+  color-scheme: light;
+  --bg: #e6e9fb; --surface: #d0d7f7; --page: #ffffff;
+  --text: #171a33; --text-page: #171a33; --text-muted: #4a4f70; --text-ghost: #5d6490;
+  --accent: #ff5a3c; --on-accent: #1a0b2e; --word: #2036d9; --heading: #2036d9;
+  --highlight: #ffc2b3; --on-highlight: #1a0b2e; --progress: #ff5a3c; --focus: #dd3a1b; --ring: #dd3a1b; --on-text: #ffffff;
+  --band: #2036d9; --band-text: #ffffff; --band-field: #14249c;
+  --word-1: #2036d9; --word-2: #c2330f; --word-3: #0b7068;
+}
+/* Black on white with a yellow marker. */
+[data-theme='marker'] {
+  color-scheme: light;
+  --bg: #ffffff; --surface: #ecede4; --page: #f8f8f3;
+  --text: #14150f; --text-page: #14150f; --text-muted: #55584a; --text-ghost: #6c6f60;
+  --accent: #14150f; --on-accent: #e9f23a; --word: #14150f; --heading: #14150f;
+  --highlight: #e9f23a; --on-highlight: #14150f; --focus: #14150f; --focus-back: #e9f23a; --progress: #14150f; --ring: #14150f; --on-text: #ffffff;
+  --band: #e9f23a; --band-text: #14150f; --band-field: #ffffff;
+  --word-1: #14150f; --word-2: #b3361a; --word-3: #0b6e66;
+}
+/* Warm paper, easy on the eyes in daylight. */
+[data-theme='paper'] {
+  color-scheme: light;
+  --bg: #f2e8d5; --surface: #e3d5ba; --page: #fbf5e8;
+  --text: #33261a; --text-page: #33261a; --text-muted: #6a5742; --text-ghost: #796650;
+  --accent: #8c1f3d; --on-accent: #ffffff; --word: #33261a; --heading: #8c1f3d;
+  --highlight: #f4cf5a; --on-highlight: #33261a; --focus: #b8251f; --progress: #8c1f3d; --ring: #8c1f3d; --on-text: #fbf5e8;
+  --word-1: #8c1f3d; --word-2: #8a5200; --word-3: #0b6e66;
+}
+/* Plain grey on black. */
+[data-theme='night'] {
+  --bg: #000000; --surface: #1f2022; --page: #0e0f10;
+  --text: #dcdcda; --text-page: #cfcfcc; --text-muted: #9c9d9b; --text-ghost: #7f807e;
+  --accent: #dcdcda; --on-accent: #000000; --word: #dcdcda; --heading: #dcdcda;
+  --highlight: #e9f23a; --on-highlight: #000000; --on-text: #000000;
+  --word-1: #dcdcda; --word-2: #ffd98a; --word-3: #8fe0d6;
+}

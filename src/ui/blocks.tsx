@@ -40,11 +40,15 @@ export const BlockView = memo(function BlockView({ block, start, id, ready, from
   const Tag = TAG[block.k];
   const out: ReactNode[] = [];
   let at = 0;
-  wordSpans(block.t).forEach((w, i) => {
+  const spans = wordSpans(block.t);
+  const inside = (n: number) => from !== undefined && n >= from && n < to!;
+  spans.forEach((w, i) => {
     const n = start + i;
+    // Between two highlighted words the space is highlighted as well.
+    const gap = inside(n) && inside(n + 1) && spans[i + 1] ? block.t.slice(w.end, spans[i + 1].start) : '';
     if (w.start > at) out.push(block.t.slice(at, w.start));
-    out.push(<span key={n} data-w={n} className={from !== undefined && n >= from && n < to! ? 'here' : undefined}>{styled(block.t, w.start, w.end, block.m)}</span>);
-    at = w.end;
+    out.push(<span key={n} data-w={n} className={inside(n) ? 'here' : undefined}>{styled(block.t, w.start, w.end, block.m)}{gap}</span>);
+    at = w.end + gap.length;
   });
   return <Tag className={block.k === 'li' ? 'li' : undefined}>{out}</Tag>;
 });

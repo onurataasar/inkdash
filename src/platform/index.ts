@@ -18,7 +18,18 @@ export interface Store {
   saveSettings(settings: Settings): Promise<void>;
 }
 
+/** Things only the desktop window can do. */
+export interface Desktop {
+  /** Matches the window frame to the theme. */
+  frame(dark: boolean, background: string): void;
+  autoUpdate(on: boolean): void;
+  /** Calls back with the version once an update is downloaded. */
+  onUpdate(ready: (version: string) => void): () => void;
+  installUpdate(): void;
+}
+
 declare global {
-  interface Window { store: Store }
+  interface Window { store: Store; desktop: Desktop }
 }
 export const store: Store = window.store;
+export const desktop: Desktop = window.desktop;

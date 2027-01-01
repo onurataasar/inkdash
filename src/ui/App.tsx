@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { BookMeta } from '../core/model';
 import { bookId, readBook } from '../core/import';
 import { ImportError } from '../core/model';
-import { DEFAULTS, type Settings } from '../core/settings';
-import { store } from '../platform';
+import { withDefaults, type Settings } from '../core/settings';
+import { desktop, store } from '../platform';
 import { Library } from './Library';
 import { Reader } from './Reader';
 
@@ -19,29 +19,33 @@ export function App() {
   const [open, setOpen] = useState<{ id: string; mode: Mode } | null>(null);
   const [jobs, setJobs] = useState<ImportJob[]>([]);
   const [notice, setNotice] = useState('');
+  const [updateReady, setUpdateReady] = useState('');
   const known = useRef<BookMeta[]>([]);
   const chain = useRef(Promise.resolve());
   if (books) known.current = books;
 
   useEffect(() => {
     void store.list().then(setBooks);
-    void store.loadSettings().then((s) => setAll({ ...DEFAULTS, ...s }));
+    void store.loadSettings().then((s) => setAll(withDefaults(s)));
   }, []);
+
+  const theme = settings?.theme;
+  useLayoutEffect(() => {
+    if (!theme) return;
+    document.documentElement.dataset.theme = theme;
+    const css = getComputedStyle(document.documentElement);
+    desktop.frame(css.colorScheme === 'dark', css.getPropertyValue('--bg').trim());
+  }, [theme]);
+  const auto = settings?.autoUpdate;
+  useEffect(() => { if (auto !== undefined) desktop.autoUpdate(auto); }, [auto]);
+  useEffect(() => desktop.onUpdate(setUpdateReady), []);
 
   const first = useRef(true);
   useEffect(() => {
     if (!settings) return;
-    const dark = matchMedia('(prefers-color-scheme: dark)');
-    const apply = () => {
-      const root = document.documentElement;
-      root.dataset.theme = settings.theme === 'system' ? (dark.matches ? 'dark' : 'light') : settings.theme;
-      root.dataset.accent = settings.accent;
-    };
-    apply();
-    dark.addEventListener('change', apply);
-    if (first.current) { first.current = false; return () => dark.removeEventListener('change', apply); }
+    if (first.current) { first.current = false; return; }
     const t = setTimeout(() => void store.saveSettings(settings), 250);
-    return () => { clearTimeout(t); dark.removeEventListener('change', apply); };
+    return () => clearTimeout(t);
   }, [settings]);
 
   useEffect(() => {
@@ -98,6 +102,11 @@ export function App() {
         <Library books={books} settings={settings} change={change} jobs={jobs} addFiles={addFiles}
           dismiss={(key) => setJobs((j) => j.filter((x) => x.key !== key))}
           open={(id, mode) => { update(id, { openedAt: Date.now() }); setOpen({ id, mode }); }} update={update} remove={remove} />
+      )}
+      {updateReady && !book && (
+        <div className="update" role="status">Inkdash {updateReady} is ready.
+          <button className="btn primary" onClick={() => desktop.installUpdate()}>Restart to update</button>
+        </div>
       )}
       <div className="notice" role="status" data-show={!!notice}>{notice}</div>
     </>

@@ -58,17 +58,11 @@ export function chunkEnd(words: FlatWords, i: number, size: number): number {
 /** Splits a group into the part before the focus letter, the letter, the rest. */
 export function splitAtFocus(group: string[]): [string, string, string] {
   const text = group.join(' ');
-  let at: number;
-  if (group.length === 1) at = focusIndex(text);
-  else {
-    // Focus the word that covers a point just left of the group's middle.
-    const target = text.length * 0.4;
-    let pos = 0, pick = 0, pickPos = 0;
-    group.forEach((w, i) => {
-      if (pos <= target) { pick = i; pickPos = pos; }
-      pos += w.length + 1;
-    });
-    at = pickPos + focusIndex(group[pick]);
+  let at = group.length === 1 ? focusIndex(text) : Math.floor(text.length * 0.45);
+  // In a group that point can be a space or a comma: take the nearest letter.
+  for (let d = 0; group.length > 1 && d < text.length; d++) {
+    const hit = [at + d, at - d].find((i) => /[\p{L}\p{N}]/u.test(text[i] ?? ''));
+    if (hit !== undefined) { at = hit; break; }
   }
   // Keep a surrogate pair or combining accent together with its letter.
   let end = at + 1;

@@ -1,8 +1,9 @@
-import { app, BrowserWindow, Menu, ipcMain, net, protocol, screen, session } from 'electron';
+import { app, BrowserWindow, Menu, ipcMain, nativeTheme, net, protocol, screen, session } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { FileStore } from './store';
+import { setUpUpdates } from './updates';
 
 const DEV_URL = process.env.INKDASH_DEV_URL;
 if (process.env.INKDASH_DATA_DIR) app.setPath('userData', process.env.INKDASH_DATA_DIR);
@@ -12,6 +13,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: t
 
 const dist = path.join(__dirname, '..', 'dist');
 let win: BrowserWindow | null = null;
+let background = '#2b0f19';
 // Books belong to a profile. There is one local profile until accounts exist.
 const store = new FileStore(path.join(app.getPath('userData'), 'profiles', 'local'));
 const boundsFile = path.join(app.getPath('userData'), 'window.json');
@@ -21,21 +23,23 @@ function savedBounds() {
     const b = JSON.parse(fs.readFileSync(boundsFile, 'utf8'));
     const a = screen.getDisplayMatching(b).workArea;
     const visible = b.x < a.x + a.width - 100 && b.x + b.width > a.x + 100 && b.y >= a.y - 10 && b.y < a.y + a.height - 100;
-    return visible ? b : {};
+    return visible ? b : { dark: b.dark, background: b.background };
   } catch { return {}; }
 }
 
 function createWindow() {
   const saved = savedBounds();
+  nativeTheme.themeSource = saved.dark === false ? 'light' : 'dark';
+  background = saved.background ?? background;
   win = new BrowserWindow({
     width: 1240, height: 820, ...saved, minWidth: 720, minHeight: 540, title: 'Inkdash', show: false,
-    backgroundColor: '#f5f6f8',
+    backgroundColor: background,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   if (saved.maximized) win.maximize();
   win.once('ready-to-show', () => win?.show());
   win.on('close', () => {
-    if (win) fs.writeFileSync(boundsFile, JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() }));
+    if (win) fs.writeFileSync(boundsFile, JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized(), dark: nativeTheme.themeSource === 'dark', background }));
   });
   win.on('closed', () => { win = null; });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -60,6 +64,13 @@ else {
     for (const m of ['list', 'add', 'content', 'original', 'asset', 'update', 'remove', 'loadSettings', 'saveSettings']) {
       ipcMain.handle(`store:${m}`, (_e, ...args) => api[m](...args));
     }
+    ipcMain.on('frame', (_e, dark: unknown, colour: unknown) => {
+      if (typeof colour !== 'string' || !/^#(?:[0-9a-f]{3}){1,2}$/i.test(colour)) return;
+      nativeTheme.themeSource = dark === true ? 'dark' : 'light';
+      background = colour;
+      win?.setBackgroundColor(colour);
+    });
+    setUpUpdates(() => win);
     createWindow();
     app.on('activate', () => { if (!win) createWindow(); });
   });

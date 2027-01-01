@@ -3,7 +3,7 @@
 // opens books with it, and what is left after it is uninstalled.
 // Usage: node scripts/store-test.mjs <folder with the .appx>. Needs an administrator.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
@@ -120,16 +120,32 @@ writeFileSync(opened, 'Opened from Windows.\n');
 }
 
 const own = path.join(process.env.LOCALAPPDATA, 'Packages', family);
-const list = (folder) => powershell(`Get-ChildItem -Recurse -File '${folder}' -ErrorAction SilentlyContinue | ForEach-Object FullName`).split(/\r?\n/).filter((f) => /profiles/.test(f));
-console.log('Its private files:\n ' + list(own).join('\n '));
-console.log('Books in the real folder:', booksIn(real).length, 'was', before.length);
+const ownBooks = () => booksIn(path.join(own, 'LocalCache', 'Roaming', 'inkdash', 'profiles', 'local', 'books'));
+const uninstall = async () => { powershell(`Get-AppxPackage | Where-Object PackageFamilyName -eq '${family}' | Remove-AppxPackage`); await sleep(2000); };
 
-powershell(`Get-AppxPackage | Where-Object PackageFamilyName -eq '${family}' | Remove-AppxPackage`);
-await sleep(2000);
+// With a library of the normal copy there, Windows lets both copies share that folder.
+console.log(`Next to the normal copy: ${ownBooks().length} private book(s), ${booksIn(real).length} in the shared folder, which had ${before.length}`);
+await uninstall();
 const after = booksIn(real);
-check(!existsSync(path.join(own, 'LocalCache')), 'uninstalling removes its private files');
 check(before.every((b) => after.includes(b)), 'the library of the normal copy is still there');
-console.log('Books left after uninstalling:', after.length);
-for (const b of before) console.log(powershell(`Get-ChildItem '${path.join(real, b)}' | ForEach-Object { "$($_.Name) $($_.Length)" }; (Get-Content '${path.join(real, b, 'meta.json')}' -Raw)`));
+console.log('Books in the shared folder after uninstalling:', after.length);
+
+// The same on a computer that never had the normal copy.
+const data = path.join(process.env.APPDATA, 'inkdash');
+renameSync(data, `${data}-aside`);
+powershell(`Add-AppxPackage -Path '${appx}'`);
+{
+  const { browser, page } = await open();
+  await page.locator('[data-testid=files]').waitFor({ state: 'attached' });
+  await page.setInputFiles('[data-testid=files]', book);
+  await page.getByRole('button', { name: 'Open from-store' }).waitFor();
+  await sleep(2000);
+  await browser.close();
+  await stop();
+}
+console.log(`On its own: ${ownBooks().length} private book(s), ${booksIn(real).length} in the normal folder`);
+check(ownBooks().length === 1 && booksIn(real).length === 0, 'on its own, it keeps its library in its private folder');
+await uninstall();
+check(ownBooks().length === 0 && booksIn(real).length === 0, 'uninstalling then deletes that library');
 rmSync(work, { recursive: true, force: true });
 process.exit(0);

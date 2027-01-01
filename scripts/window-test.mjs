@@ -31,7 +31,8 @@ for (const scale of [1, 1.25]) {
   const check = async (name, full = false) => {
     await page.waitForTimeout(700);
     const r = await page.evaluate(() => {
-      const bar = navigator.windowControlsOverlay, edge = bar?.visible ? bar.getTitlebarAreaRect().right : innerWidth;
+      // In full screen Windows does not draw the buttons, though it still says that they are visible.
+      const bar = navigator.windowControlsOverlay, edge = bar?.visible && !document.fullscreenElement ? bar.getTitlebarAreaRect().right : innerWidth;
       const last = Math.max(...[...document.querySelectorAll(':is(.libbar, .bar-top) :is(button, label)')].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect()).filter((b) => b.top < 46).map((b) => b.right));
       return { width: innerWidth, visible: bar?.visible, edge, last: Math.round(last), room: parseFloat(document.documentElement.style.getPropertyValue('--controls')), before: window.before };
     });

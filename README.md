@@ -74,6 +74,7 @@ To release, raise the version in `package.json`, then publish a release on GitHu
 | `src/platform` | The storage interface the app relies on |
 | `src/tokens.css` | Colours, fonts and sizes |
 | `electron` | The desktop window and file storage |
+| `site` | The landing page, see [its notes](site/README.md) |
 
 Every format is converted to one book model, and a place in a book is a single word number. Audio, sync and a phone app are planned to build on that.
 

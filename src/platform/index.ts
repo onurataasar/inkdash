@@ -31,6 +31,8 @@ export interface Store {
 export interface Desktop {
   /** Matches the window to the theme: its background, and the bar and symbols of the window buttons. */
   frame(dark: boolean, background: string, bar: string, symbols: string): void;
+  /** False in the copy from the Microsoft Store, which the Store updates. */
+  updatesItself: boolean;
   autoUpdate(on: boolean): void;
   /** Calls back with the version once an update is downloaded. */
   onUpdate(ready: (version: string) => void): () => void;

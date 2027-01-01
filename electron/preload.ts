@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('store', Object.fromEntries(
 ));
 contextBridge.exposeInMainWorld('desktop', {
   frame: (dark: boolean, background: string, bar: string, symbols: string) => ipcRenderer.send('frame', dark, background, bar, symbols),
+  updatesItself: !process.windowsStore,
   autoUpdate: (on: boolean) => ipcRenderer.send('update:auto', on),
   installUpdate: () => ipcRenderer.send('update:install'),
   openLink: (url: string) => ipcRenderer.send('link', url),

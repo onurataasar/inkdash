@@ -1,0 +1,23 @@
+# The Microsoft Store copy: npm run dist:store, Windows only.
+# Microsoft signs it and updates it, so it is built without a certificate.
+extends: electron-builder.yml
+win:
+  target: [{ target: appx, arch: [x64] }]
+  icon: build/icon.ico
+  fileAssociations:
+    - { ext: epub, name: EPUB }
+    - { ext: pdf, name: PDF }
+    - { ext: txt, name: TXT }
+appx:
+  # From Partner Center, Product identity. Every installed copy shows these
+  # three, and the Store refuses a package where they differ.
+  identityName: OnurAta.Inkdash
+  publisher: CN=E2D50AC1-5B2B-40B8-8D30-15754CA8CBC0
+  publisherDisplayName: Onur Ata
+  applicationId: Inkdash
+  displayName: Inkdash
+  languages: [en-US, tr-TR]
+  backgroundColor: '#2b0f19'
+  minVersion: 10.0.17763.0
+  maxVersionTested: 10.0.26100.0
+  artifactName: Inkdash-Store-${version}.${ext}

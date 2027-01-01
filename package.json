@@ -1,7 +1,7 @@
 {
   "name": "inkdash",
   "productName": "Inkdash",
-  "version": "0.8.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Speed-reading ebook library for EPUB, PDF and TXT",
   "author": "Inkdash contributors",

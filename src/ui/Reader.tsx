@@ -19,6 +19,7 @@ import { FindPanel } from './FindPanel';
 import { Lightbox } from './Lightbox';
 import { typing } from './keys';
 import { pageOfWord, type Numbers } from './pages';
+import { PadHints } from './PadHints';
 import { NoteList } from './Saved';
 import { PdfMode } from './PdfMode';
 import { SettingsPanel } from './SettingsPanel';
@@ -285,6 +286,7 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
           : <BookMode id={book.id} content={content} words={words} lang={book.lang} start={place.word} jump={jump} settings={settings} done={at} notes={notes} found={found}
               move={moveWord} turned={turned} shown={shown} numbered={setNumbers} zoom={setPicture} />}
 
+      <PadHints place={shownMode} />
       {shownMode === 'page' && <footer className="bar-bottom">{progress}</footer>}
 
       {origin && !playing && !panel && (

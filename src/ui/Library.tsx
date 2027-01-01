@@ -9,6 +9,7 @@ import type { ImportJob, Mode, SetSettings } from './App';
 import { FreeBooks } from './FreeBooks';
 import { Icon, Mark } from './Icon';
 import { NoteList } from './Saved';
+import { PadHints } from './PadHints';
 import { Select } from './Select';
 import { SettingsPanel } from './SettingsPanel';
 import { Stats } from './Stats';
@@ -280,6 +281,7 @@ export function Library(p: Props) {
       )}
       </div>
       {setup && <><div className="scrim" onClick={() => setSetup(false)} /><SettingsPanel settings={settings} change={p.change} folder={p.folder} setFolder={p.setFolder} /></>}
+      <PadHints place="library" />
       {drag > 0 && <div className="dropping"><p>Drop to add to your library</p></div>}
       {editing && <Details book={editing} done={(patch) => { if (patch) p.update(editing.id, patch); setEditing(null); }} />}
       {removing && <Confirm book={removing} done={(yes) => { if (yes) void p.remove(removing.id); setRemoving(null); }} />}

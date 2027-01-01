@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DEFAULTS, FONTS, PAGE_SIZE, fontFamily, THEMES, WORD_AREA, type Settings } from '../core/settings';
 import { desktop } from '../platform';
 import type { Mode, SetSettings } from './App';
+import { PadList } from './PadHints';
 import { Select, type Option } from './Select';
 
 function Pick<T extends string | number>({ label, value, options, set }: { label: string; value: T; options: [T, string][]; set(v: T): void }) {
@@ -75,6 +76,7 @@ export function SettingsPanel({ settings: s, change, mode, pdf, folder, setFolde
           <Pick label="Two pages" value={s.columns} options={[['auto', 'When wide'], ['one', 'Never']]} set={(columns) => change({ columns })} />
         </>}
       </>}
+      <PadList mode={mode} />
       <h2>App</h2>
       <div className="field"><span>Theme</span>
         <div className="themes" role="group" aria-label="Theme">

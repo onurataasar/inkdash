@@ -7,6 +7,8 @@ import type { SetSettings } from './App';
 import { BlockView } from './blocks';
 import { Icon } from './Icon';
 import { typing } from './keys';
+import { onGas, padState } from './pad';
+import { gasPace } from '../core/pad';
 import { SidePage } from './SidePage';
 
 interface Props {
@@ -177,6 +179,8 @@ export function FastMode({ id, content, words, lang, start, jump, settings, chan
   };
   useEffect(() => { const w = Math.min(start, last); atRef.current = w; setAt(w); }, [jump]);
 
+  /** The speed of a held trigger, or 0. */
+  const [fromPad, setPace] = useState(0);
   const live = useRef({ settings, pace, move, read });
   live.current = { settings, pace, move, read };
   useEffect(() => {
@@ -190,7 +194,10 @@ export function FastMode({ id, content, words, lang, start, jump, settings, chan
       const { settings: s, pace: p, move: m } = live.current;
       const from = atRef.current;
       const to = chunkEnd(words, from, s.chunk);
-      due += p.duration(from, to, s.wpm) * (s.ramp ? RAMP[shown] ?? 1 : 1);
+      const gas = padState()?.gas ?? 0;
+      const wpm = gas ? gasPace(gas, s.wpm) : s.wpm;
+      setPace(gas ? wpm : 0);
+      due += p.duration(from, to, wpm) * (s.ramp && !gas ? RAMP[shown] ?? 1 : 1);
       shown++;
       const began = performance.now();
       timer = setTimeout(() => {
@@ -211,6 +218,14 @@ export function FastMode({ id, content, words, lang, start, jump, settings, chan
     navigator.wakeLock?.request('screen').then((l) => { if (over) void l.release(); else awake = l; }, () => undefined);
     return () => { clearTimeout(timer); over = true; void awake?.release(); document.removeEventListener('visibilitychange', hidden); };
   }, [playing, words, last, setPlaying]);
+
+  // Holding the trigger of a controller reads, and letting go stops.
+  const pedal = useRef(false);
+  const gas = useRef<(held: boolean) => void>(() => undefined);
+  gas.current = (held) => {
+    if (held) { if (!playing) { pedal.current = true; setPlaying(true); } } else { setPace(0); if (pedal.current) setPlaying(false); pedal.current = false; }
+  };
+  useEffect(() => onGas((held) => gas.current(held)), []);
 
   // Going word by word, at the reader's own pace.
   const stepped = useRef(0);
@@ -355,7 +370,7 @@ export function FastMode({ id, content, words, lang, start, jump, settings, chan
           </div>
           <div className="row stepper" role="group" aria-label="Speed">
             <button className="round" aria-label="Slower" title="Slower (Down)" onClick={() => speed(-WPM_STEP)}><Icon name="minus" size={18} /></button>
-            <output><strong>{settings.wpm}</strong>words a minute</output>
+            <output><strong>{fromPad || settings.wpm}</strong>words a minute</output>
             <button className="round" aria-label="Faster" title="Faster (Up)" onClick={() => speed(WPM_STEP)}><Icon name="plus" size={18} /></button>
           </div>
         </div>

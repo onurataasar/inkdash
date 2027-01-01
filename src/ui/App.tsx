@@ -3,6 +3,8 @@ import type { BookMeta } from '../core/model';
 import { bookId, readBook } from '../core/import';
 import { ImportError } from '../core/model';
 import { withDefaults, type Settings } from '../core/settings';
+import { padName } from '../core/pad';
+import { startPads, usePad } from './pad';
 import { desktop, store } from '../platform';
 import { Library } from './Library';
 import { Reader } from './Reader';
@@ -50,6 +52,15 @@ export function App() {
   const auto = settings?.autoUpdate;
   useEffect(() => { if (auto !== undefined) desktop.autoUpdate(auto); }, [auto]);
   useEffect(() => desktop.onUpdate(setUpdateReady), []);
+
+  useEffect(startPads, []);
+  const pad = usePad(), padId = pad?.id;
+  useEffect(() => { if (pad) setNotice(`${padName(pad.kind, pad.id)} connected.`); }, [padId]);
+  useEffect(() => {
+    const unknown = () => setNotice('This controller is not recognised. If it has an X-input or Xbox mode, switch to it.');
+    addEventListener('pad-unknown', unknown);
+    return () => removeEventListener('pad-unknown', unknown);
+  }, []);
 
   const first = useRef(true);
   useEffect(() => {

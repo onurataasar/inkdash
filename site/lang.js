@@ -29,9 +29,19 @@ const LANGS = {
       'Press M and it is a book again': 'M tuşuna bas, yine kitap olsun',
       'Fast mode and pages share one place, so you can switch in the middle of a sentence. Pages turn like paper, or change at once if you prefer. PDFs can also show their original pages.':
         'Hızlı mod ve sayfalar aynı yeri paylaşır, yani cümlenin ortasında bile geçiş yapabilirsin. Sayfalar kâğıt gibi çevrilir, istersen animasyonsuz da değişir. PDF’leri özgün sayfalarıyla da görebilirsin.',
-      'Inkdash showing chapter two of Alice\'s Adventures in Wonderland as an open book, with the current sentence highlighted':
-        'Inkdash’te açık bir kitap gibi görünen Alice Harikalar Diyarında’nın İngilizce ikinci bölümü, okunan cümle işaretli',
+      'Inkdash showing chapter two of Alice\'s Adventures in Wonderland as an open book, with the current sentence highlighted and a small map of the book at the side':
+        'Inkdash’te açık bir kitap gibi görünen Alice Harikalar Diyarında’nın İngilizce ikinci bölümü, okunan cümle işaretli, yanda kitabın küçük haritası',
       'Theme': 'Tema', 'Five themes come with the app. Try them on this page:': 'Uygulamada beş tema var. Bu sayfada dene:',
+
+      'It slows down when the book gets hard': 'Kitap zorlaşınca yavaşlar',
+      'Inkdash compares every sentence with the rest of the same book. Hard ones get more time and easy ones less, while the average stays at the speed you chose.':
+        'Inkdash her cümleyi aynı kitabın geri kalanıyla karşılaştırır. Zor cümlelere daha çok, kolaylara daha az süre verir, ortalama ise seçtiğin hızda kalır.',
+      'Time per word in two sentences from Alice’s Adventures in Wonderland': 'Alice Harikalar Diyarında’nın İngilizce metninden iki cümlede kelime başına süre',
+      'About a fifth less than average': 'Ortalamadan yaklaşık beşte bir az', 'About a third more than average': 'Ortalamadan yaklaşık üçte bir fazla',
+      'Pause and the page opens': 'Durdurunca sayfa açılır', 'You land on the sentence you were reading, marked on the page. Press play and it starts that sentence again.':
+        'Okuduğun cümle sayfada işaretli olarak karşına çıkar. Oynata bastığında aynı cümlenin başından devam eder.',
+      'A map of the whole book': 'Bütün kitabın haritası', 'The book in miniature runs down the side. Click or drag on it to go anywhere.': 'Kitabın minyatürü yan tarafta durur. Tıkla ya da sürükle, istediğin yere git.',
+      'Read with a game controller': 'Oyun koluyla oku', 'Hold the right trigger to read. The harder you press, the faster the words come.': 'Okumak için sağ tetiği basılı tut. Ne kadar sert basarsan kelimeler o kadar hızlı gelir.',
 
       'A library that fills itself': 'Kendi kendine dolan bir kitaplık',
       'Your own files': 'Kendi dosyaların', 'Add EPUB, PDF and TXT files, or open one from Windows with a double-click.': 'EPUB, PDF ve TXT dosyalarını ekle ya da Windows’ta çift tıklayarak aç.',
@@ -50,7 +60,7 @@ const LANGS = {
 
       'Keys to know': 'İşe yarar tuşlar', 'Play or pause': 'Oynat ya da duraklat', 'Back or forward one sentence': 'Bir cümle geri ya da ileri',
       'Faster or slower': 'Daha hızlı ya da yavaş', 'Word by word, at your own pace': 'Kelime kelime, kendi temponda',
-      'Switch between fast mode and pages': 'Hızlı mod ile sayfalar arasında geç', 'Save the sentence': 'Cümleyi kaydet', 'Bookmark this spot': 'Buraya yer imi koy', 'Full screen': 'Tam ekran',
+      'Switch between fast mode and pages': 'Hızlı mod ile sayfalar arasında geç', 'Save the sentence': 'Cümleyi kaydet', 'Bookmark this spot': 'Buraya yer imi koy', 'Show or hide the map of the book': 'Kitap haritasını göster ya da gizle', 'Full screen': 'Tam ekran',
 
       'What you read stays on your computer': 'Okudukların bilgisayarında kalır',
       'There is no account and nothing to sign in to. Your books, your place in them and your stats are kept on your own PC.':
@@ -66,7 +76,7 @@ const LANGS = {
       ', under the AGPL licence. Bug reports and pull requests are welcome.': ', AGPL lisansıyla açık. Hata bildirimlerini ve katkıları bekleriz.',
 
       'Free to download': 'Ücretsiz indir',
-      'Version 0.4.0, for 64-bit Windows 10 or 11, 121 MB.': 'Sürüm 0.4.0, 64 bit Windows 10 veya 11 için, 121 MB.', 'All versions': 'Tüm sürümler',
+      'Version 0.5.0, for 64-bit Windows 10 or 11, 121 MB.': 'Sürüm 0.5.0, 64 bit Windows 10 veya 11 için, 121 MB.', 'All versions': 'Tüm sürümler',
       'Windows may show a blue “Windows protected your PC” warning, because the installer is not signed yet. If you downloaded it from here, choose “More info”, then “Run anyway”.':
         'Kurulum dosyası henüz imzalı olmadığı için Windows mavi bir “Windows kişisel bilgisayarınızı korudu” uyarısı gösterebilir. Dosyayı buradan indirdiysen “Ek bilgi”ye, sonra “Yine de çalıştır”a tıkla.',
       'After that, Inkdash updates itself.': 'Bundan sonra Inkdash kendini günceller.',

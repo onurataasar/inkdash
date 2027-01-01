@@ -124,7 +124,7 @@
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const n = walk.currentNode, t = clean(n.data);
-    if (!/\p{L}{2}/u.test(t) || n.parentElement.closest('script, kbd, .text, .word, [data-set]')) continue;
+    if (!/\p{L}{2}/u.test(t) || n.parentElement.closest('script, kbd, .text, .word, [data-set], blockquote')) continue;
     const [before, after] = [/^\s*/, /\s*$/].map((r) => n.data.match(r)[0]);
     texts.push([t, (x) => { n.data = before + x + after; }]);
   }

@@ -78,6 +78,15 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .themes button { display: inline-flex; align-items: center; gap: 10px; }
 .themes i { width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(90deg, var(--bg) 50%, var(--word) 50%); box-shadow: 0 0 0 2px var(--highlight); }
 
+/* Smart pace */
+.pace { padding-block: clamp(40px, 6vw, 80px) clamp(72px, 10vw, 140px); }
+.pace .three { margin: clamp(44px, 6vw, 80px) 0 0; }
+.bars { margin: 0; display: grid; gap: 30px; }
+.bars figcaption { color: var(--text-muted); }
+.bars p { max-width: none; }
+.bars blockquote { max-width: 46ch; margin: 0; font: 400 clamp(21px, 2vw, 27px)/1.4 var(--font-page); color: var(--text-page); text-wrap: pretty; }
+.bars .bar { width: var(--w); height: 30px; margin-block: 14px 8px; border-radius: var(--radius-pill); background: var(--word); }
+
 /* Library */
 .library { background: var(--surface); padding-block: clamp(64px, 9vw, 130px) 0; }
 .library figure { margin: 0; overflow: hidden; border-radius: 14px 14px 0 0; background: #2b0f19; }

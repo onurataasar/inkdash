@@ -114,9 +114,16 @@
   choose(player.querySelectorAll('button[data-colour]'), (d) => { colour = d.colour; draw(); });
   choose(document.querySelectorAll('button[data-set]'), ({ set }) => {
     document.documentElement.dataset.theme = set;
-    $('book').src = `img/pages-${set}.webp`;
-    $('small').srcset = `img/page-${set}.webp`;
+    pictures();
   });
+  /** Shows the screenshots of this theme and language. The phone crop of the page has no menus in it. */
+  function pictures() {
+    const theme = document.documentElement.dataset.theme, own = LANGS[lang].pictures ? `-${lang}` : '';
+    $('book').src = `img/pages-${theme}${own}.webp`;
+    $('small').srcset = `img/page-${theme}.webp`;
+    $('shelf').src = `img/library${own}.webp`;
+    $('shelf-small').srcset = `img/library-small${own}.webp`;
+  }
 
   // Languages, see lang.js
   const say = (t) => LANGS[lang].text?.[t] ?? t;
@@ -124,7 +131,7 @@
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const n = walk.currentNode, t = clean(n.data);
-    if (!/\p{L}{2}/u.test(t) || n.parentElement.closest('script, kbd, .text, .word, [data-set], blockquote')) continue;
+    if (!/\p{L}{2}/u.test(t) || n.parentElement.closest('script, kbd, .text, .word, blockquote')) continue;
     const [before, after] = [/^\s*/, /\s*$/].map((r) => n.data.match(r)[0]);
     texts.push([t, (x) => { n.data = before + x + after; }]);
   }
@@ -141,6 +148,7 @@
       put(say(t));
     }
     label(!!timer);
+    pictures();
     load(say(story));
   }
   let saved = null;

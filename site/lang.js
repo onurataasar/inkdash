@@ -5,6 +5,7 @@ const LANGS = {
   en: { name: 'English' },
   tr: {
     name: 'Türkçe',
+    pictures: true, // has its own screenshots, img/*-tr.webp
     text: {
       'Inkdash ebook reader': 'Inkdash e-kitap okuyucu',
       'A free, open source ebook reader for Windows. Read EPUB, PDF and TXT books one to three words at a time, or as pages that turn.':
@@ -24,7 +25,7 @@ const LANGS = {
       'Inkdash is a free ebook reader for Windows. Open an EPUB, PDF or TXT file and read it a few words at a time, or as ordinary pages.':
         'Inkdash, Windows için ücretsiz bir e-kitap okuyucu. EPUB, PDF ya da TXT dosyanı aç, ister birkaç kelimelik parçalarla ister normal sayfalar halinde oku.',
       'Download for Windows': 'Windows için indir',
-      'Windows 10 or 11, 121 MB': 'Windows 10 veya 11, 121 MB. Uygulamanın menüleri şimdilik İngilizce.',
+      'Windows 10 or 11, 121 MB': 'Windows 10 veya 11, 121 MB',
 
       'Press M and it is a book again': 'M tuşuna bas, yine kitap olsun',
       'Fast mode and pages share one place, so you can switch in the middle of a sentence. Pages turn like paper, or change at once if you prefer. PDFs can also show their original pages.':
@@ -32,6 +33,7 @@ const LANGS = {
       'Inkdash showing chapter two of Alice\'s Adventures in Wonderland as an open book, with the current sentence highlighted and a small map of the book at the side':
         'Inkdash’te açık bir kitap gibi görünen Alice Harikalar Diyarında’nın İngilizce ikinci bölümü, okunan cümle işaretli, yanda kitabın küçük haritası',
       'Theme': 'Tema', 'Five themes come with the app. Try them on this page:': 'Uygulamada beş tema var. Bu sayfada dene:',
+      'Press': 'Baskı', 'Marker': 'Fosforlu', 'Paper': 'Kâğıt', 'Night': 'Gece',
 
       'It slows down when the book gets hard': 'Kitap zorlaşınca yavaşlar',
       'Inkdash compares every sentence with the rest of the same book. Hard ones get more time and easy ones less, while the average stays at the speed you chose.':
@@ -41,7 +43,7 @@ const LANGS = {
       'Pause and the page opens': 'Durdurunca sayfa açılır', 'You land on the sentence you were reading, marked on the page. Press play and it starts that sentence again.':
         'Okuduğun cümle sayfada işaretli olarak karşına çıkar. Oynata bastığında aynı cümlenin başından devam eder.',
       'A map of the whole book': 'Bütün kitabın haritası', 'The book in miniature runs down the side. Click or drag on it to go anywhere.': 'Kitabın minyatürü yan tarafta durur. Tıkla ya da sürükle, istediğin yere git.',
-      'Read with an Xbox controller': 'Xbox koluyla oku', 'Hold the right trigger to read. The harder you press, the faster the words come.': 'Okumak için sağ tetiği basılı tut. Ne kadar sert basarsan kelimeler o kadar hızlı gelir.',
+      'Read with an Xbox controller': 'Xbox kumandasıyla oku', 'Hold the right trigger to read. The harder you press, the faster the words come.': 'Okumak için sağ tetiği basılı tut. Ne kadar sert basarsan kelimeler o kadar hızlı gelir.',
 
       'A library that fills itself': 'Kendi kendine dolan bir kitaplık',
       'Your own files': 'Kendi dosyaların', 'Add EPUB, PDF and TXT files, or open one from Windows with a double-click.': 'EPUB, PDF ve TXT dosyalarını ekle ya da Windows’ta çift tıklayarak aç.',
@@ -56,6 +58,7 @@ const LANGS = {
       'Find a passage': 'Aradığını bul', 'Search inside a book, jump to a match, and go back to where you were.': 'Kitabın içinde ara, sonuca git, sonra kaldığın yere dön.',
       'Follow the notes': 'Dipnotlara bak', 'Links and footnotes work. Notes open in place, without losing your page.': 'Bağlantılar ve dipnotlar çalışır. Notlar olduğun yerde açılır, sayfan kaybolmaz.',
       'Choose your font': 'Yazı tipini seç', 'Eight reading fonts, including OpenDyslexic, or any font on your computer.': 'OpenDyslexic dahil sekiz yazı tipi ya da bilgisayarındaki herhangi biri.',
+      'English and Turkish': 'Türkçe ve İngilizce', 'The menus and the installer come in both. The app starts in the language of your computer.': 'Menüler ve kurulum iki dilde de var. Uygulama bilgisayarının dilinde açılır.',
       'Watch it add up': 'Okudukların biriksin', 'Words read, average speed and reading streaks.': 'Okunan kelimeler, ortalama hız ve üst üste okuduğun günler.',
 
       'Keys to know': 'İşe yarar tuşlar', 'Play or pause': 'Oynat ya da duraklat', 'Back or forward one sentence': 'Bir cümle geri ya da ileri',
@@ -76,7 +79,7 @@ const LANGS = {
       ', under the AGPL licence. Bug reports and pull requests are welcome.': ', AGPL lisansıyla açık. Hata bildirimlerini ve katkıları bekleriz.',
 
       'Free to download': 'Ücretsiz indir',
-      'Version 0.5.0, for 64-bit Windows 10 or 11, 121 MB.': 'Sürüm 0.5.0, 64 bit Windows 10 veya 11 için, 121 MB.', 'All versions': 'Tüm sürümler',
+      'Version 0.6.0, for 64-bit Windows 10 or 11, 121 MB.': 'Sürüm 0.6.0, 64 bit Windows 10 veya 11 için, 121 MB.', 'All versions': 'Tüm sürümler',
       'Windows may show a blue “Windows protected your PC” warning, because the installer is not signed yet. If you downloaded it from here, choose “More info”, then “Run anyway”.':
         'Kurulum dosyası henüz imzalı olmadığı için Windows mavi bir “Windows kişisel bilgisayarınızı korudu” uyarısı gösterebilir. Dosyayı buradan indirdiysen “Ek bilgi”ye, sonra “Yine de çalıştır”a tıkla.',
       'After that, Inkdash updates itself.': 'Bundan sonra Inkdash kendini günceller.',

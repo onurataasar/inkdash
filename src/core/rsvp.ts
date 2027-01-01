@@ -1,4 +1,5 @@
 import type { FlatWords } from './model';
+import { t } from '../text';
 
 export const MIN_WPM = 100;
 export const MAX_WPM = 1000;
@@ -142,9 +143,8 @@ export function nextSentence(words: FlatWords, i: number): number {
 }
 
 export function formatMinutes(minutes: number): string {
-  if (minutes < 1) return 'under a minute';
+  if (minutes < 1) return t.underMinute;
   const m = Math.round(minutes);
-  if (m < 60) return `${m} min`;
-  const h = Math.floor(m / 60);
-  return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+  if (m < 60) return t.minutes(m);
+  return t.hours(Math.floor(m / 60), m % 60);
 }

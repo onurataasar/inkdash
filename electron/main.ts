@@ -109,8 +109,8 @@ else {
     ipcMain.handle('free:book', (_e, id: number) => free.book(id));
     ipcMain.handle('folder:start', async () => { await folder.start(); return folder.path; });
     ipcMain.handle('folder:clear', () => folder.clear());
-    ipcMain.handle('folder:choose', async () => {
-      const { filePaths } = await dialog.showOpenDialog(win!, { title: 'Pick a folder to watch', defaultPath: folder.path ?? app.getPath('downloads'), properties: ['openDirectory'] });
+    ipcMain.handle('folder:choose', async (_e, title: unknown) => {
+      const { filePaths } = await dialog.showOpenDialog(win!, { title: String(title), defaultPath: folder.path ?? app.getPath('downloads'), properties: ['openDirectory'] });
       if (filePaths[0]) await folder.choose(filePaths[0]);
       return folder.path;
     });

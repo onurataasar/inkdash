@@ -264,7 +264,7 @@ body:has(.return) .notice { top: 138px; }
 .tools { display: flex; padding: 1px 4px; border-radius: 23px; background: var(--surface); }
 .tools .icon { width: 44px; height: 44px; }
 .tools .icon:is(:hover, [aria-expanded=true]) { background: var(--bg); } .tools .icon[aria-pressed=true] { background: none; color: var(--heading); }
-.tools .icon[aria-pressed=true]:hover { background: var(--bg); } .tools .icon[aria-pressed=true] svg { stroke-width: 2.600; } .tools .icon[aria-label=Bookmark][aria-pressed=true] svg { fill: currentColor; }
+.tools .icon[aria-pressed=true]:hover { background: var(--bg); } .tools .icon[aria-pressed=true] svg { stroke-width: 2.600; } .tools .icon[data-do=bookmark][aria-pressed=true] svg { fill: currentColor; }
 .tools b { font: 700 19px/1 var(--font-display); }
 .swap { padding: 0 20px 0 16px; }
 [data-mode=fast] .bar-top { grid-template-columns: auto minmax(0, 1fr) auto; } [data-mode=fast] .titles { justify-items: start; } [data-mode=fast] .chap { margin-left: -10px; }

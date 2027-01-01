@@ -1,4 +1,6 @@
-export const THEMES = [['inkdash', 'Inkdash'], ['press', 'Press'], ['marker', 'Marker'], ['paper', 'Paper'], ['night', 'Night']] as const;
+import type { Language } from '../text';
+
+export const THEMES = ['inkdash', 'press', 'marker', 'paper', 'night'] as const;
 /** Reading fonts that come with the app. 'serif' and 'sans' are the names version 0.1 saved. */
 export const FONTS: readonly [id: string, name: string, family: string][] = [
   ['serif', 'Newsreader', "'Newsreader Variable'"], ['literata', 'Literata', "'Literata Variable'"],
@@ -16,7 +18,9 @@ export function fontFamily(font: string): string {
 export const WORD_AREA = { x: [0.2, 0.8], y: [0.1, 0.9] } as const;
 
 export interface Settings {
-  theme: (typeof THEMES)[number][0];
+  /** Language of the app, or `auto` for the computer's. */
+  language: 'auto' | Language;
+  theme: (typeof THEMES)[number];
   openIn: 'fast' | 'page';
   wpm: number;
   chunk: 1 | 2 | 3;
@@ -54,7 +58,7 @@ export interface Settings {
   sort: 'recent' | 'added' | 'title' | 'author';
 }
 export const DEFAULTS: Settings = {
-  theme: 'inkdash', openIn: 'fast', wpm: 300, chunk: 1, highlight: 'letter', fastScale: 1, wordX: 0.5, wordY: 0.42, showPage: false, autoUpdate: true, finishedRemoved: 0, pauses: true, minimap: true, ramp: true, smartPace: true, landing: 'page',
+  language: 'auto', theme: 'inkdash', openIn: 'fast', wpm: 300, chunk: 1, highlight: 'letter', fastScale: 1, wordX: 0.5, wordY: 0.42, showPage: false, autoUpdate: true, finishedRemoved: 0, pauses: true, minimap: true, ramp: true, smartPace: true, landing: 'page',
   pageSize: 21, pageFont: 'serif', fastFont: 'display', keepText: true, pageTurn: 'book', lineHeight: 1.55, columns: 'auto', pdfView: 'original', sort: 'recent',
 };
 export const PAGE_SIZE = { min: 15, max: 34 };
@@ -62,6 +66,6 @@ export const PAGE_SIZE = { min: 15, max: 34 };
 /** Fills gaps in saved settings. Version 0.1 had other themes, which become the default one. */
 export function withDefaults(saved: Partial<Settings>): Settings {
   const s = { ...DEFAULTS, ...saved };
-  if (!THEMES.some(([id]) => id === s.theme)) s.theme = DEFAULTS.theme;
+  if (!THEMES.includes(s.theme)) s.theme = DEFAULTS.theme;
   return s;
 }

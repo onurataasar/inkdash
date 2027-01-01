@@ -8,6 +8,7 @@ import { startPads, usePad } from './pad';
 import { desktop, store } from '../platform';
 import { Library } from './Library';
 import { Reader } from './Reader';
+import { setLanguage, t } from '../text';
 
 export type Mode = 'fast' | 'page';
 export type SetSettings = (patch: Partial<Settings>) => void;
@@ -32,6 +33,10 @@ export function App() {
     void store.loadSettings().then((s) => setAll(withDefaults(s)));
   }, []);
 
+  // Everything below is drawn again when the settings change, in the language set here.
+  if (settings) setLanguage(settings.language);
+  const language = settings && t.code;
+  useLayoutEffect(() => { if (language) document.documentElement.lang = language; }, [language]);
   const theme = settings?.theme, reading = !!open;
   useLayoutEffect(() => {
     if (!theme) return;
@@ -55,9 +60,9 @@ export function App() {
 
   useEffect(startPads, []);
   const pad = usePad(), padId = pad?.id;
-  useEffect(() => { if (pad) setNotice(`${padName(pad.kind, pad.id)} connected.`); }, [padId]);
+  useEffect(() => { if (pad) setNotice(t.pad.connected(padName(pad.kind, pad.id))); }, [padId]);
   useEffect(() => {
-    const unknown = () => setNotice('This controller is not recognised. If it has an X-input or Xbox mode, switch to it.');
+    const unknown = () => setNotice(t.pad.unknown);
     addEventListener('pad-unknown', unknown);
     return () => removeEventListener('pad-unknown', unknown);
   }, []);
@@ -99,9 +104,9 @@ export function App() {
           const data = new Uint8Array(await file.arrayBuffer());
           const id = await bookId(data);
           let same = known.current.find((b) => b.id === id);
-          if (same && !show) setNotice(`“${same.title}” is already in your library.`);
+          if (same && !show) setNotice(t.add.already(same.title));
           else if (!same) {
-            const book = await readBook(id, file.name, data, (d, t) => patch({ note: `Page ${d} of ${t}` }));
+            const book = await readBook(id, file.name, data, (n, of) => patch({ note: t.add.page(n, of) }));
             await store.add(book);
             known.current = [...known.current, book.meta];
             setBooks((list) => [...(list ?? []), book.meta]);
@@ -111,7 +116,7 @@ export function App() {
           setJobs((j) => j.filter((x) => x.key !== key));
         } catch (e) {
           console.error(e);
-          patch({ state: 'failed', note: e instanceof ImportError ? e.message : 'This file could not be added. It may be damaged, or the disk may be full.' });
+          patch({ state: 'failed', note: e instanceof ImportError ? e.message : t.add.failed });
         }
       });
     }
@@ -141,7 +146,7 @@ export function App() {
       const files = [...(e.dataTransfer?.files ?? [])];
       if (!files.length) return;
       addFiles(files);
-      setNotice(files.length === 1 ? 'Adding the file to your library.' : `Adding ${files.length} files to your library.`);
+      setNotice(t.add.files(files.length));
     };
     addEventListener('dragover', over);
     addEventListener('drop', drop);
@@ -161,8 +166,8 @@ export function App() {
           open={(id, mode, word) => { update(id, { openedAt: Date.now() }); setOpen({ id, mode, word }); }} update={update} remove={remove} />
       )}
       {updateReady && !book && (
-        <div className="update" role="status">Inkdash {updateReady} is ready.
-          <button className="btn primary" onClick={() => desktop.installUpdate()}>Restart to update</button>
+        <div className="update" role="status">{t.update.ready(updateReady)}
+          <button className="btn primary" onClick={() => desktop.installUpdate()}>{t.update.restart}</button>
         </div>
       )}
       <div className="notice" role="status" data-show={!!notice}>{notice}</div>

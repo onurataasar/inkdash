@@ -7,6 +7,7 @@ import { store } from '../platform';
 import { Icon } from './Icon';
 import { typing } from './keys';
 import type { Place } from './Reader';
+import { t } from '../text';
 
 /** Shows PDF pages as they were made. */
 export function PdfMode({ id, content, place, jump, move, turned }: {
@@ -110,20 +111,20 @@ export function PdfMode({ id, content, place, jump, move, turned }: {
 
   return (
     <main className="pages">
-      <button className="edge" aria-label="Previous page" disabled={page === 0} onClick={() => turn(-1)}><Icon name="back" /></button>
+      <button className="edge" aria-label={t.previousPage} disabled={page === 0} onClick={() => turn(-1)}><Icon name="back" /></button>
       <div className="area pdf" ref={area} data-zoomed={zoom > 1} onWheel={(e) => {
         if (zoom > 1 || Math.abs(e.deltaY) < 15 || e.timeStamp - wheel.current < 250) return;
         wheel.current = e.timeStamp;
         turn(e.deltaY > 0 ? 1 : -1);
       }}>
-        {failed ? <p className="hint">The PDF file could not be opened. Choose “Text only” in the reading settings to read its text.</p> : <div className="sheetwrap"><canvas ref={canvas} data-testid="pdf" />
+        {failed ? <p className="hint">{t.read.pdfFailed}</p> : <div className="sheetwrap"><canvas ref={canvas} data-testid="pdf" />
           {links.map((l, i) => <a key={i} data-to={l.to} title={l.to.startsWith('page:') ? undefined : l.to} style={l.style} />)}</div>}
       </div>
-      <button className="edge" aria-label={page === total - 1 ? 'Mark as finished' : 'Next page'} onClick={() => turn(1)}><Icon name="next" /></button>
+      <button className="edge" aria-label={page === total - 1 ? t.markFinished : t.nextPage} onClick={() => turn(1)}><Icon name="next" /></button>
       <span className="folio">
-        <button className="icon" aria-label="Zoom out" disabled={zoom <= 1} onClick={() => size(-0.25)}><Icon name="minus" size={16} /></button>
-        Page {page + 1} of {total}
-        <button className="icon" aria-label="Zoom in" onClick={() => size(0.25)}><Icon name="plus" size={16} /></button>
+        <button className="icon" aria-label={t.zoomOut} disabled={zoom <= 1} onClick={() => size(-0.25)}><Icon name="minus" size={16} /></button>
+        {t.read.pageOf(page + 1, total)}
+        <button className="icon" aria-label={t.zoomIn} onClick={() => size(0.25)}><Icon name="plus" size={16} /></button>
       </span>
     </main>
   );

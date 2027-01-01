@@ -50,7 +50,7 @@ export interface Desktop {
   getFree(id: number): Promise<Uint8Array>;
   /** Starts watching the folder picked before, if any, and returns its path. */
   watchFolder(found: (name: string, data: Uint8Array) => void): Promise<string | null>;
-  chooseFolder(): Promise<string | null>;
+  chooseFolder(title: string): Promise<string | null>;
   clearFolder(): Promise<void>;
 }
 

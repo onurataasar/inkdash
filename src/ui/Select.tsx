@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
+import { t } from '../text';
 
 export interface Option { value: string; label: string; font?: string; group?: string }
 
@@ -55,10 +56,10 @@ export function Select({ label, value, options, set, opened, wide }: {
       else if (e.key === 'End') setAt(options.length - 1);
       else if (e.key === 'Enter' || (e.key === ' ' && e.timeStamp - typed.current.time > 700)) pick(at);
       else if (e.key.length === 1) {
-        const t = typed.current;
-        t.text = (e.timeStamp - t.time > 700 ? '' : t.text) + e.key.toLocaleLowerCase();
-        t.time = e.timeStamp;
-        const i = options.findIndex((o) => o.label.toLocaleLowerCase().startsWith(t.text));
+        const key = typed.current;
+        key.text = (e.timeStamp - key.time > 700 ? '' : key.text) + e.key.toLocaleLowerCase(t.code);
+        key.time = e.timeStamp;
+        const i = options.findIndex((o) => o.label.toLocaleLowerCase(t.code).startsWith(key.text));
         if (i >= 0) setAt(i);
       }
     }}>

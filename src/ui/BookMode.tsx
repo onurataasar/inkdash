@@ -10,6 +10,7 @@ import { Icon } from './Icon';
 import { firstPage, firstWord, screenOf, useMarks, usePageNumbers, useRoom, type Numbers } from './pages';
 import { Turn, copyPage, type PageShape } from './turn';
 import { typing } from './keys';
+import { t } from '../text';
 
 interface Props {
   id: string; content: BookContent; words: FlatWords; lang?: string; start: number; jump: number; settings: Settings;
@@ -315,7 +316,7 @@ export function BookMode(p: Props) {
       wheel.current = e.timeStamp;
       turn(e.deltaY > 0 ? 1 : -1);
     }}>
-      <button className="edge" aria-label="Previous page" disabled={first} onClick={() => turn(-1)}><Icon name="back" size={22} /></button>
+      <button className="edge" aria-label={t.previousPage} disabled={first} onClick={() => turn(-1)}><Icon name="back" size={22} /></button>
       <div className="area" ref={area}>
         {room.w > 0 && (
           <div className="book" data-two={two} style={{ width, height: g.ph, '--pw': `${g.pw}px`, '--pad': `${g.pad}px`,
@@ -344,7 +345,7 @@ export function BookMode(p: Props) {
           </div>
         )}
       </div>
-      <button className="edge" aria-label={atEnd ? 'Mark as finished' : 'Next page'} onClick={() => turn(1)}><Icon name="next" size={22} /></button>
+      <button className="edge" aria-label={atEnd ? t.markFinished : t.nextPage} onClick={() => turn(1)}><Icon name="next" size={22} /></button>
       {probe !== null && <Probe key={`${key}|${probe}`} id={id} section={content.sections[probe]} index={probe} content={content} style={style} step={step} cols={g.cols} report={report} />}
     </main>
   );

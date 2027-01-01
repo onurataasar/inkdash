@@ -2,6 +2,7 @@ import chardet from 'chardet';
 import { contentsFromText } from './contents';
 import { isHeading } from './headings';
 import { ContentBuilder, ImportError, countWords, type ParsedBook } from './model';
+import { t } from '../text';
 
 export function decodeText(data: Uint8Array): string {
   if (data[0] === 0xff && data[1] === 0xfe) return new TextDecoder('utf-16le').decode(data);
@@ -43,9 +44,9 @@ export function paragraphs(text: string): string[] {
 
 export function parseTxt(data: Uint8Array, fileName: string): ParsedBook {
   const text = decodeText(data);
-  if (text.slice(0, 4000).includes('\0')) throw new ImportError('This does not look like a text file.');
+  if (text.slice(0, 4000).includes('\0')) throw new ImportError(t.add.notText);
   const paras = paragraphs(text);
-  if (!paras.length) throw new ImportError('This file has no text in it.');
+  if (!paras.length) throw new ImportError(t.add.noText);
 
   const b = new ContentBuilder();
   paras.forEach((t, i) => {
@@ -69,7 +70,7 @@ export function parseTxt(data: Uint8Array, fileName: string): ParsedBook {
   const content = b.finish();
   const toc = contentsFromText(content);
   if (toc.length) content.toc = toc;
-  if (countWords(text) === 0) throw new ImportError('This file has no text in it.');
+  if (countWords(text) === 0) throw new ImportError(t.add.noText);
   return {
     title: field('Title') ?? bracket?.[1] ?? fromName,
     author: field('Author') ?? bracket?.[2] ?? '',

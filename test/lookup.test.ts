@@ -37,6 +37,8 @@ const whale = `==English==
 ===Etymology 1===
 ====Noun====
 # {{lb|en|...}} A mammal
+=====Derived terms=====
+* {{l|en|whaler}}
 =====Translations=====
 {{trans-top|large sea mammal}}
 * Turkic:
@@ -68,7 +70,7 @@ it('gives the meaning in the language of the app, whatever the book is in', asyn
   expect((await lookUp(get, 'saw', 'en', 'tr')).entry).toMatchObject({ word: 'saw', senses: [{ means: ['testere'] }, { kind: 'Verb', of: 'see', means: ['görmek'] }] });
   // No Turkish to be had: the English one, which says that it is.
   expect(await lookUp(get, 'forecastle', 'en', 'tr')).toMatchObject({ entry: { lang: 'en', senses: [{ means: ['A deck.'] }] }, article: { lang: 'en' } });
-  expect(readTranslations(whale, 'English', 'tr').senses.map((x) => x.means)).toEqual([['balina, deniz memelisi'], ['balina avlamak']]);
+  expect(readTranslations(whale, 'English', 'tr').senses).toEqual([{ kind: 'Noun', means: ['balina, deniz memelisi'] }, { kind: 'Verb', means: ['balina avlamak'] }]);
   expect(readEntry('<h2>Türkçe</h2><ol><li>yanlış</li></ol><h2>Almanca</h2><h3>Ad</h3><ol><li>balina</li></ol>', 'Wal', 'de', 'tr')).toMatchObject({ lang: 'tr', senses: [{ means: ['balina'] }] });
 });
 it('explains a Turkish word in English when the app is in English', async () => {

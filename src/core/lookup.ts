@@ -76,6 +76,8 @@ async function english(get: Get, word: string, lang = 'en', hop = true): Promise
   return { entry: senses.length ? { word, senses, url: page('wiktionary', 'en', word), lang: 'en' } : undefined, bases, only };
 }
 
+/** Headings that are kinds of words; others, such as "Derived terms", come between those and the translations. */
+const KINDS = /^(?:(?:Proper )?Noun|Verb|Adjective|Adverb|Pronoun|Preposition|Conjunction|Interjection|Determiner|Numeral|Number|Article|Particle|Participle|Contraction|(?:Prepositional p|P)hrase|Proverb|Prefix|Suffix)\b/;
 /** The translations into one language that a page of the English Wiktionary lists, by kind of word. */
 export function readTranslations(source: string, from: string, to: string): { senses: Sense[]; see?: string } {
   const senses: Sense[] = [];
@@ -84,7 +86,7 @@ export function readTranslations(source: string, from: string, to: string): { se
     const head = line.match(/^(={2,6})\s*(.+?)\s*\1\s*$/);
     if (head) {
       unsure = false;
-      if (head[1].length === 2) { inside = head[2] === from; kind = ''; } else if (!/^(?:Translations|Etymology|Pronunciation)/.test(head[2])) kind = head[2];
+      if (head[1].length === 2) { inside = head[2] === from; kind = ''; } else if (KINDS.test(head[2])) kind = head[2];
       continue;
     }
     if (!inside) continue;
@@ -109,14 +111,15 @@ async function translate(get: Get, word: string, from: string, to: string, about
   const source = async (titles: string[]) => {
     const raw = await get(api('wiktionary', 'en', { prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: titles.flatMap((w) => [w, `${w}/translations`]).join('|') }));
     const all = (raw ? (JSON.parse(raw) as { query?: { pages?: { title: string; revisions?: { slots: { main: { content: string } } }[] }[] } }).query?.pages : undefined) ?? [];
-    return (w: string) => all.filter((p) => p.title === w || p.title === `${w}/translations`).map((p) => p.revisions?.[0].slots.main.content ?? '').join('\n');
+    return (w: string) => [`${w}/translations`, w].flatMap((x) => all.filter((p) => p.title === x)).map((p) => p.revisions?.[0].slots.main.content ?? '').join('\n');
   };
   if (from === 'en') {
     const text = await source([...new Set(words.map((w) => w.word))]);
     const senses: Sense[] = [], single = about.only && words.every((x) => x.word === words[0].word);
     for (const w of words) {
       let { senses: own, see } = readTranslations(text(w.word), 'English', to);
-      if (!own.length && see && see !== w.word) own = readTranslations((await source([see]))(see), 'English', to).senses;
+      // A longer name, such as "musical saw" for "saw", is about one meaning only.
+      if (!own.length && see && see !== w.word && !see.includes(' ')) own = readTranslations((await source([see]))(see), 'English', to).senses;
       // "saw" is a tool, and also a form of "see": of "see" only the verb.
       const fit = w.kind ? own.filter((x) => x.kind === w.kind).slice(0, 1) : own.slice(0, words.length > 1 ? 2 : 3);
       for (const x of fit) senses.push(w.kind && !single ? { ...x, of: w.word } : x);

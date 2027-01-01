@@ -20,6 +20,12 @@ jobs:
       - run: npm run dist -- --publish never
       - name: Start the packaged app
         run: node scripts/smoke.mjs release/win-unpacked/Inkdash.exe
+      - name: Build a newer version and update to it
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          npx electron-builder --win --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=release-next
+          node scripts/update-test.mjs release release-next
       - uses: actions/upload-artifact@v4
         with:
           name: inkdash-windows
@@ -32,4 +38,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
-          gh release create "$GITHUB_REF_NAME" release/Inkdash-Setup-*.exe release/Inkdash-Setup-*.exe.blockmap release/latest.yml --generate-notes
+          files=(release/Inkdash-Setup-*.exe release/Inkdash-Setup-*.exe.blockmap release/latest.yml)
+          # The tag comes from a pushed tag or from a release made on GitHub.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --generate-notes
+          fi

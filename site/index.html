@@ -4,10 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inkdash ebook reader</title>
-<meta name="claude:search" content="Landing page for Inkdash, a free ebook reader for Windows. Visitors can play its fast mode, which shows one to three words at a time, switch between five colour themes, see the page mode and library, and download the app. Dark oxblood and rose with yellow highlights.">
+<meta name="claude:search" content="Landing page for Inkdash, a free ebook reader for Windows. Its fast mode demo plays by itself and shows one to three words at a time, switch between five colour themes, read it in English or Turkish, see the page mode and library, and download the app. Dark oxblood and rose with yellow highlights.">
 <meta name="description" content="A free, open source ebook reader for Windows. Read EPUB, PDF and TXT books one to three words at a time, or as pages that turn.">
 <meta name="theme-color" content="#2b0f19">
 <link rel="canonical" href="https://inkdash.onurata.com/">
+<link rel="alternate" hreflang="en" href="https://inkdash.onurata.com/?lang=en">
+<link rel="alternate" hreflang="tr" href="https://inkdash.onurata.com/?lang=tr">
+<link rel="alternate" hreflang="x-default" href="https://inkdash.onurata.com/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Inkdash, a free ebook reader for Windows">
 <meta property="og:description" content="Read your books one to three words at a time, or as pages that turn.">
@@ -28,6 +31,7 @@
       <a href="#pages">Pages</a>
       <a href="#library">Library</a>
       <a href="https://github.com/onurataasar/inkdash">GitHub</a>
+      <select id="lang" aria-label="Language"></select>
       <a class="btn quiet" href="#download">Download</a>
     </nav>
   </header>
@@ -161,6 +165,7 @@
     <nav aria-label="Footer"><a href="https://github.com/onurataasar/inkdash">Source code</a><a href="https://github.com/onurataasar/inkdash/issues">Report a problem</a><a href="https://github.com/onurataasar/inkdash/blob/main/LICENSE">Licence</a><a href="https://www.onurata.com/">Made by Onur Ata Asar</a></nav>
   </div>
 </footer>
+<script src="lang.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

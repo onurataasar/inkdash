@@ -17,6 +17,9 @@ img { display: block; max-width: 100%; height: auto; }
 button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
 .wrap { max-width: 1320px; margin-inline: auto; padding-inline: max(20px, 4vw); }
+select { min-height: 46px; padding: 6px 38px 6px 18px; border: 0; border-radius: var(--radius-pill); color: inherit; font: inherit; font-size: 16px; cursor: pointer; appearance: none;
+  background: var(--surface) linear-gradient(45deg, #0000 50%, currentColor 50%) right 19px center / 6px 6px no-repeat; background-image: linear-gradient(45deg, #0000 50%, currentColor 50%), linear-gradient(-45deg, #0000 50%, currentColor 50%); background-position: right 22px center, right 16px center; background-size: 6px 6px; }
+option { background: var(--surface); color: var(--text); }
 .skip { position: absolute; left: 20px; top: -80px; z-index: 2; padding: 12px 20px; background: var(--text); color: var(--on-text); }
 .skip:focus { top: 12px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 8px 28px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font-weight: 700; text-decoration: none; }
@@ -119,6 +122,6 @@ footer a, .top nav a:not(.btn) { padding-block: 10px; }
   .what .wrap, .head, .more .wrap, .end .wrap, .three { grid-template-columns: 1fr; }
   .first { min-height: 0; }
   .player { padding-block: 20px 36px; gap: 22px; }
-  .top nav a:not(.btn) { display: none; }
+  .top nav a { display: none; }
   .themes p { width: 100%; margin: 0; text-align: center; }
 }

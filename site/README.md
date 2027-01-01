@@ -12,5 +12,10 @@ On Vercel, import this repository as a new project, set **Root Directory** to `s
 - **Themes:** `tokens.css` is a copy of `src/tokens.css`.
 - **Screenshots:** `img/` has pictures of version 0.4.0, showing public domain books.
 
+## Languages
+English is the text in `index.html`. Other languages are in `lang.js`, which lists each English text with its translation, so **a change to the English text needs the same change there**. The browser console names texts without a translation.
+
+To add a language, copy the `tr` block in `lang.js`, and add a `hreflang` line in `index.html`. Visitors get their browser's language, and the page remembers a choice they make. `?lang=tr` opens a language directly.
+
 ## The coloured letter in the demo
 `data-colour` on `#player` in `index.html` sets the demo's word style. To drop the one-letter style, set it to `all` and delete the two Colour buttons. Then replace `img/share.png`, the picture shown when the page is shared, which has the same style.

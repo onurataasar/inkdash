@@ -77,7 +77,7 @@ export function App() {
   }, []);
 
   /** Adds files one at a time; a bad file never stops the others. */
-  const addFiles = useCallback((files: File[]) => {
+  const addFiles = useCallback((files: File[], show = false) => {
     for (const file of files) {
       const key = ++jobKey;
       const patch = (p: Partial<ImportJob>) => setJobs((j) => j.map((x) => (x.key === key ? { ...x, ...p } : x)));
@@ -87,14 +87,16 @@ export function App() {
         try {
           const data = new Uint8Array(await file.arrayBuffer());
           const id = await bookId(data);
-          const same = known.current.find((b) => b.id === id);
-          if (same) setNotice(`“${same.title}” is already in your library.`);
-          else {
+          let same = known.current.find((b) => b.id === id);
+          if (same && !show) setNotice(`“${same.title}” is already in your library.`);
+          else if (!same) {
             const book = await readBook(id, file.name, data, (d, t) => patch({ note: `Page ${d} of ${t}` }));
             await store.add(book);
             known.current = [...known.current, book.meta];
             setBooks((list) => [...(list ?? []), book.meta]);
+            same = book.meta;
           }
+          if (show && same) openBook.current(same);
           setJobs((j) => j.filter((x) => x.key !== key));
         } catch (e) {
           console.error(e);
@@ -103,6 +105,15 @@ export function App() {
       });
     }
   }, []);
+
+  const openBook = useRef((_b: BookMeta) => undefined as void);
+  openBook.current = (b) => {
+    update(b.id, { openedAt: Date.now() });
+    setOpen({ id: b.id, mode: b.words ? settings!.openIn : 'page' });
+  };
+  // Books opened with the app in the system, such as with a double click.
+  const started = !!books && !!settings;
+  useEffect(() => { if (started) desktop.onOpenFile((name, data) => addFiles([new File([data as BlobPart], name)], true)); }, [started, addFiles]);
 
   // Books saved in the watched folder. Wait for the library, to tell which ones are in it.
   const loaded = !!books;
@@ -128,10 +139,11 @@ export function App() {
 
   if (!books || !settings) return null;
   const book = open && books.find((b) => b.id === open.id);
+  const next = books.filter((b) => b.id !== open?.id && !b.finished).sort((a, b) => (b.openedAt ?? 0) - (a.openedAt ?? 0) || b.addedAt - a.addedAt)[0];
   return (
     <>
       {book ? (
-        <Reader key={book.id} book={book} startMode={open.mode} startWord={open.word} notify={setNotice} settings={settings} change={change} update={update} close={() => setOpen(null)} />
+        <Reader key={book.id} book={book} startMode={open.mode} startWord={open.word} notify={setNotice} settings={settings} change={change} update={update} close={() => setOpen(null)} next={next} openNext={openBook.current} />
       ) : (
         <Library books={books} settings={settings} change={change} jobs={jobs} addFiles={addFiles} folder={folder} setFolder={setFolder}
           dismiss={(key) => setJobs((j) => j.filter((x) => x.key !== key))}

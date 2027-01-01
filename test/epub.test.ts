@@ -34,3 +34,19 @@ it('explains copy protection', async () => {
   const data = await make({ 'OPS/book.opf': OPF, 'META-INF/encryption.xml': '<encryption><EncryptedData><EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes128-cbc"/></EncryptedData></encryption>' });
   await expect(parseEpub(data, 'x.epub')).rejects.toThrow(/DRM/);
 });
+it('keeps links to words, addresses and notes outside the text', async () => {
+  const data = await make({
+    'OPS/book.opf': OPF.replace('</manifest>', '<item id="n" href="text/n.xhtml" media-type="application/xhtml+xml"/></manifest>').replace('<itemref idref="a"/>', '<itemref idref="a"/><itemref idref="n" linear="no"/>'), 'OPS/toc.ncx': NCX,
+    'OPS/text/a b.xhtml': `<html xmlns="http://www.w3.org/1999/xhtml"><body><p>  Go <a href="#two">to two</a> or <a href="https://example.org/a">the web</a><a href="n.xhtml#n1"><sup>1</sup></a>
+      <a href="#gone">broken</a> <a href="javascript:x()">script</a>.</p><h2 id="two">Two</h2><p>H<sub>2</sub>O and x<sup>2</sup></p></body></html>`,
+    'OPS/text/n.xhtml': '<html xmlns="http://www.w3.org/1999/xhtml"><body><p id="n1">1. The  note.</p></body></html>',
+  });
+  const { content } = await parseEpub(data, 'x.epub');
+  expect(content.sections[0].blocks[0]).toMatchObject({ t: 'Go to two or the web1 broken script.', l: [[3, 9, 8], [13, 20, 'https://example.org/a'], [20, 21, 'text:1. The note.']] });
+  expect(content.sections[0].blocks[2].t).toBe('H₂O and x²');
+});
+it('numbers the items of ordered lists', async () => {
+  const data = await make({ 'OPS/book.opf': OPF, 'OPS/toc.ncx': NCX, 'OPS/text/a b.xhtml': '<html xmlns="http://www.w3.org/1999/xhtml"><body><ol start="3"><li>c</li><li><p>d</p><p>more</p></li></ol><ul><li>e</li></ul></body></html>' });
+  const { content } = await parseEpub(data, 'x.epub');
+  expect(content.sections[0].blocks).toEqual([{ k: 'li', t: 'c', n: 3 }, { k: 'li', t: 'd', n: 4 }, { k: 'p', t: 'more' }, { k: 'li', t: 'e' }]);
+});

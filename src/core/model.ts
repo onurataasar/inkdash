@@ -7,10 +7,20 @@ export type BlockKind = 'p' | 'h1' | 'h2' | 'h3' | 'quote' | 'li' | 'pre' | 'img
 /** Styled character range inside a block: i italic, b bold, s superscript note mark. */
 export type Mark = [start: number, end: number, style: 'i' | 'b' | 's'];
 
+/**
+ * A link on a character range. It leads to a word of the book, to an address
+ * outside it, or, as `text:…`, to a note that is not part of the book's text.
+ */
+export type Link = [start: number, end: number, to: number | string];
+
+/** Rises when books are read in more detail than before, so that older ones are read again. */
+export const CONTENT_VERSION = 2;
+
 export interface Block {
   k: BlockKind;
   t: string;
   m?: Mark[];
+  l?: Link[];
   /** Number of a numbered list's item. */
   n?: number;
   /** Asset name, for images. */
@@ -24,6 +34,7 @@ export interface BookContent {
   sections: Section[];
   toc: TocEntry[];
   words: number;
+  v?: number;
   /** PDF only: word index at which each page starts. */
   pageStarts?: number[];
 }

@@ -66,6 +66,10 @@ export class FileStore {
   async content(id: string): Promise<BookContent> {
     return JSON.parse(await fs.readFile(path.join(this.dir(id), 'content.json'), 'utf8'));
   }
+  saveContent(id: string, content: BookContent) {
+    const file = path.join(this.dir(id), 'content.json');
+    return this.write(() => writeAtomic(file, JSON.stringify(content)));
+  }
   async original(id: string): Promise<Uint8Array> {
     const dir = this.dir(id);
     const name = (await fs.readdir(dir)).find((n) => n.startsWith('original.'));

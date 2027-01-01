@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, Menu, ipcMain, nativeTheme, net, protocol, screen, session } from 'electron';
+import { app, BrowserWindow, dialog, Menu, ipcMain, nativeTheme, net, protocol, screen, session, shell } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -28,6 +28,18 @@ const free = new Gutenberg(path.join(app.getPath('userData'), 'gutenberg', 'cata
 const folder = new WatchedFolder(path.join(app.getPath('userData'), 'folder.json'), (name, data) => win?.webContents.send('folder:file', name, data));
 const boundsFile = path.join(app.getPath('userData'), 'window.json');
 
+/** Book files the system asked the app to open, until the page can take them. */
+const toOpen: string[] = [];
+let pageReady = false;
+function openFiles(files: string[]) {
+  toOpen.push(...files);
+  if (!pageReady || !win) return;
+  for (const file of toOpen.splice(0)) {
+    fs.promises.readFile(file).then((data) => win?.webContents.send('file:open', path.basename(file), data), (e) => console.error(e));
+  }
+}
+const booksIn = (args: string[], cwd: string) => args.filter((a) => !a.startsWith('-') && /\.(?:epub|pdf|txt)$/i.test(a)).map((a) => path.resolve(cwd, a));
+
 function savedBounds() {
   try {
     const b = JSON.parse(fs.readFileSync(boundsFile, 'utf8'));
@@ -53,7 +65,7 @@ function createWindow() {
   win.on('close', () => {
     if (win) fs.writeFileSync(boundsFile, JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized(), dark: nativeTheme.themeSource === 'dark', background, controls }));
   });
-  win.on('closed', () => { win = null; folder.stop(); });
+  win.on('closed', () => { win = null; pageReady = false; folder.stop(); });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   void win.loadURL(DEV_URL ?? 'app://reader/index.html');
@@ -61,7 +73,9 @@ function createWindow() {
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus(); });
+  app.on('second-instance', (_e, args, cwd) => { if (win?.isMinimized()) win.restore(); win?.focus(); openFiles(booksIn(args.slice(1), cwd)); });
+  app.on('open-file', (e, file) => { e.preventDefault(); openFiles([file]); });
+  openFiles(booksIn(process.argv.slice(1), process.cwd()));
 
   void app.whenReady().then(() => {
     if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
@@ -86,6 +100,8 @@ else {
       controls = { ...controls, color: bar, symbolColor: symbols };
       if (ownBar) win?.setTitleBarOverlay(controls);
     });
+    ipcMain.on('file:ready', () => { pageReady = true; openFiles([]); });
+    ipcMain.on('link', (_e, url: unknown) => { if (typeof url === 'string' && /^(?:https?:\/\/|mailto:)/i.test(url)) void shell.openExternal(url); });
     ipcMain.handle('free:prepare', () => free.prepare());
     ipcMain.handle('free:search', (_e, query: string) => free.search(query));
     ipcMain.handle('free:shelves', () => free.shelves());

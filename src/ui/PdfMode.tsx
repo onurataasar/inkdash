@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import type { BookContent } from '../core/model';
 import { pageOf } from '../core/pdf-text';
+import { pageOfDest } from '../core/pdf-dest';
 import { store } from '../platform';
 import { Icon } from './Icon';
 import { typing } from './keys';
@@ -21,6 +22,7 @@ export function PdfMode({ id, content, place, jump, move, turned }: {
   const [room, setRoom] = useState({ w: 0, h: 0 });
   const area = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [links, setLinks] = useState<{ to: string; style: CSSProperties }[]>([]);
 
   useEffect(() => {
     let task: { destroy(): Promise<void> } | undefined, gone = false;
@@ -65,8 +67,17 @@ export function PdfMode({ id, content, place, jump, move, turned }: {
       c.style.width = `${draft.width / dpr}px`; c.style.height = `${draft.height / dpr}px`;
       c.getContext('2d')!.drawImage(draft, 0, 0);
       c.dataset.page = String(page + 1);
+      // Links are laid over the page. Their places are parts of its width and height.
+      const found = await p.getAnnotations().catch(() => []);
+      const list = await Promise.all(found.filter((a) => a.subtype === 'Link').map(async (a) => {
+        const to = a.url ?? await pageOfDest(doc, a.dest).then((n) => (n >= 0 ? `page:${n}` : undefined));
+        const [x1, y1] = viewport.convertToViewportPoint(a.rect[0], a.rect[1]), [x2, y2] = viewport.convertToViewportPoint(a.rect[2], a.rect[3]);
+        const part = (n: number, of: number) => `${(n / of) * 100}%`;
+        return { to, style: { left: part(Math.min(x1, x2), viewport.width), top: part(Math.min(y1, y2), viewport.height), width: part(Math.abs(x2 - x1), viewport.width), height: part(Math.abs(y2 - y1), viewport.height) } };
+      }));
+      if (!gone) setLinks(list.filter((l) => !!l.to) as { to: string; style: CSSProperties }[]);
     })();
-    return () => { gone = true; task?.cancel(); };
+    return () => { gone = true; task?.cancel(); setLinks([]); };
   }, [doc, page, zoom, room]);
 
   const turn = (by: number) => {
@@ -105,7 +116,8 @@ export function PdfMode({ id, content, place, jump, move, turned }: {
         wheel.current = e.timeStamp;
         turn(e.deltaY > 0 ? 1 : -1);
       }}>
-        {failed ? <p className="hint">The PDF file could not be opened. Choose “Text only” in the reading settings to read its text.</p> : <canvas ref={canvas} data-testid="pdf" />}
+        {failed ? <p className="hint">The PDF file could not be opened. Choose “Text only” in the reading settings to read its text.</p> : <div className="sheetwrap"><canvas ref={canvas} data-testid="pdf" />
+          {links.map((l, i) => <a key={i} data-to={l.to} title={l.to.startsWith('page:') ? undefined : l.to} style={l.style} />)}</div>}
       </div>
       <button className="edge" aria-label={page === total - 1 ? 'Mark as finished' : 'Next page'} onClick={() => turn(1)}><Icon name="next" /></button>
       <span className="folio">

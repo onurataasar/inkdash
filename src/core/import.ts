@@ -1,4 +1,4 @@
-import { ImportError, type BookContent, type BookMeta, type Asset, type Format, type ParsedBook } from './model';
+import { CONTENT_VERSION, ImportError, type BookContent, type BookMeta, type Asset, type Format, type ParsedBook } from './model';
 import { parseEpub } from './epub';
 import { gutenbergStart } from './gutenberg';
 import { parseTxt } from './txt';
@@ -65,6 +65,20 @@ export async function readBook(id: string, name: string, data: Uint8Array, progr
       words: parsed.content.words, pages: parsed.content.pageStarts?.length,
       cover: cover ? 'cover.jpg' : undefined, addedAt: now, updatedAt: now, position: start, start: start || undefined,
     },
-    content: parsed.content, original: data, assets: parsed.assets, cover,
+    content: { ...parsed.content, v: CONTENT_VERSION }, original: data, assets: parsed.assets, cover,
   };
+}
+
+/**
+ * Reads a book of the library again when this version finds more in it, such
+ * as links. Places are word numbers, so it only counts when the words match.
+ */
+export async function readAgain(meta: BookMeta, old: BookContent, original: () => Promise<Uint8Array>): Promise<BookContent | null> {
+  if ((old.v ?? 1) >= CONTENT_VERSION) return null;
+  let next = old;
+  if (meta.format === 'epub') {
+    const { content } = await parseEpub(await original(), '');
+    if (content.words === old.words) next = content;
+  }
+  return { ...next, v: CONTENT_VERSION };
 }

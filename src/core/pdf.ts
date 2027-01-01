@@ -1,3 +1,4 @@
+import { pageOfDest } from './pdf-dest';
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
@@ -20,12 +21,8 @@ async function outline(doc: PDFDocumentProxy) {
   type Node = { title: string; dest: string | unknown[] | null; items: Node[] };
   const walk = async (nodes: Node[], depth: number) => {
     for (const n of nodes) {
-      try {
-        const dest = typeof n.dest === 'string' ? await doc.getDestination(n.dest) : n.dest;
-        const ref = dest?.[0];
-        const page = typeof ref === 'number' ? ref : ref ? await doc.getPageIndex(ref as Parameters<typeof doc.getPageIndex>[0]) : -1;
-        if (page >= 0 && n.title.trim()) out.push({ title: n.title, depth, page });
-      } catch { /* A broken bookmark is not worth failing the import for. */ }
+      const page = await pageOfDest(doc, n.dest); // A broken bookmark is not worth failing the import for.
+      if (page >= 0 && n.title.trim()) out.push({ title: n.title, depth, page });
       await walk(n.items ?? [], depth + 1);
     }
   };

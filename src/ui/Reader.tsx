@@ -2,17 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { contentsFromText, poorContents } from '../core/contents';
 import { Finder, type Match } from '../core/find';
 import { chapterName } from '../core/text';
-import { chapterEnd, flattenWords, sectionAt, tocAt, type BookContent, type BookMeta } from '../core/model';
+import { chapterEnd, countWords, flattenWords, sectionAt, tocAt, type BookContent, type BookMeta } from '../core/model';
 import { pageOf } from '../core/pdf-text';
 import { formatMinutes } from '../core/rsvp';
 import type { Settings } from '../core/settings';
 import { makeNote, sentenceRange, toggleNote, wordBeforeReaction, type Note } from '../core/notes';
 import { dayKey, pageTime } from '../core/stats';
-import { store } from '../platform';
+import { desktop, store } from '../platform';
 import type { Mode, SetSettings } from './App';
 import { FastMode } from './FastMode';
 import { Icon } from './Icon';
 import { BookMode } from './BookMode';
+import { End } from './End';
+import { readAgain } from '../core/import';
 import { FindPanel } from './FindPanel';
 import { Lightbox } from './Lightbox';
 import { typing } from './keys';
@@ -23,7 +25,7 @@ import { SettingsPanel } from './SettingsPanel';
 
 interface Props {
   book: BookMeta; startMode: Mode; startWord?: number; notify(text: string): void; settings: Settings; change: SetSettings;
-  update(id: string, patch: Partial<BookMeta>): void; close(): void;
+  update(id: string, patch: Partial<BookMeta>): void; close(): void; next?: BookMeta; openNext(b: BookMeta): void;
 }
 /** The words the reader has selected in the page, if any. */
 function selectedWords(): [number, number] | null {
@@ -33,9 +35,22 @@ function selectedWords(): [number, number] | null {
   return ws.length ? [ws[0], ws.at(-1)! + 1] : null;
 }
 
+/** The text of a note that starts at a word. */
+function noteAt(content: BookContent, word: number): string {
+  const s = content.sections[sectionAt(content, word)];
+  let at = s.start, text = '';
+  for (const b of s.blocks) {
+    const end = at + countWords(b.t);
+    // The number can stand in a paragraph of its own, above the note.
+    if (end > word && b.t.trim()) { text += `${text && ' '}${b.t}`; if (text.length > 12) break; }
+    at = end;
+  }
+  return text.length > 1200 ? `${text.slice(0, 1200).trimEnd()}…` : text;
+}
+
 export interface Place { word: number; page?: number }
 
-export function Reader({ book, startMode, startWord, notify, settings, change, update, close }: Props) {
+export function Reader({ book, startMode, startWord, notify, settings, change, update, close, next, openNext }: Props) {
   const [raw, setContent] = useState<BookContent | null>(null);
   const [failed, setFailed] = useState(false);
   const [mode, setMode] = useState<Mode>(startMode);
@@ -50,7 +65,11 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
   const [origin, setOrigin] = useState<Place | null>(() => (startWord === undefined || !book.position ? null : { word: book.position, page: book.page }));
 
   useEffect(() => {
-    store.content(book.id).then(setContent, () => setFailed(true));
+    store.content(book.id).then(async (c) => {
+      const better = await readAgain(book, c, () => store.original(book.id)).catch(() => null);
+      if (better) void store.saveContent(book.id, better);
+      setContent(better ?? c);
+    }).catch(() => setFailed(true));
     void store.notes(book.id).then(setNotes);
   }, [book.id]);
   const words = useMemo(() => raw && flattenWords(raw), [raw]);
@@ -94,7 +113,8 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
     return () => { removeEventListener('pagehide', flush); flush(); };
   }, [flush]);
 
-  const move = useCallback((next: Place, finished = false) => { setPlace(next); save(next, finished); }, [save]);
+  const [ended, setEnded] = useState(false);
+  const move = useCallback((next: Place, finished = false) => { setPlace(next); save(next, finished); if (finished) setEnded(true); }, [save]);
   const jumpTo = useCallback((word: number, page?: number) => {
     const p = page ?? (content?.pageStarts ? pageOf(content, word) : undefined);
     move({ word, page: p });
@@ -136,6 +156,23 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
     notify('Bookmark removed');
   };
   const leap = (word: number) => { setOrigin(place); jumpTo(word); setPanel(null); };
+  /** A note shown where its number was clicked. */
+  const [note, setNote] = useState<{ text: string; word?: number; x: number; y: number } | null>(null);
+  const follow = (e: React.MouseEvent) => {
+    const el = (e.target as Element).closest<HTMLElement>('[data-to]');
+    if (!el || !content || getSelection()?.toString()) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setPlaying(false);
+    const to = el.dataset.to!, r = el.getBoundingClientRect(), spot = { x: r.left + r.width / 2, y: r.bottom };
+    if (/^(?:https?|mailto):/i.test(to)) { desktop.openLink(to); return; }
+    if (to.startsWith('text:')) { setNote({ text: to.slice(5), ...spot }); return; }
+    if (to.startsWith('page:')) { const n = Number(to.slice(5)); setOrigin(place); jumpTo(content.pageStarts?.[n] ?? 0, n); return; }
+    const word = Number(to), from = Number(el.closest<HTMLElement>('[data-w]')?.dataset.w ?? 0);
+    // A note number further on in the book shows the note here. Anything else goes there.
+    const text = word > from && /^[[(]?(?:\d{1,4}|[a-z]|[ivxl]+|[*†‡§¶]+)[\])]?\.?$/i.test(el.textContent!.trim()) ? noteAt(content, word) : '';
+    if (text) setNote({ text, word, ...spot }); else leap(word);
+  };
   const marked = words?.text.length ? sentenceRange(words, place.word) : [0, 0];
   const isMarked = () => (shownMode === 'page' && !original ? notes.some((n) => n.kind === 'bookmark' && n.from >= open[0] && n.from < open[1]) : isKept('bookmark'));
   const isKept = (kind: Note['kind']) => notes.some((n) => n.kind === kind && n.from < marked[1] && n.to > marked[0]);
@@ -155,7 +192,7 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
     const key = (e: KeyboardEvent) => {
       if (document.querySelector('dialog[open]')) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); if (!scanned) { setPlaying(false); setPanel('find'); } return; }
-      if (e.key === 'Escape' && panel) { setPanel(null); return; }
+      if (e.key === 'Escape' && (panel || note)) { setPanel(null); setNote(null); return; }
       if (typing(e)) return;
       if (e.key === 'Escape') {
         if (document.fullscreenElement) void document.exitFullscreen();
@@ -209,7 +246,7 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
   );
 
   return (
-    <div className="reader" data-playing={playing} data-mode={shownMode}>
+    <div className="reader" data-playing={playing} data-mode={shownMode} onClickCapture={follow}>
       <header className="bar-top">
         <div className="side"><button className="btn back" title="Back to library (Esc)" aria-label="Back to library" onClick={close}><Icon name="back" size={22} /><span>Library</span></button></div>
         <div className="titles">
@@ -257,6 +294,13 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
         </div>
       )}
       {panel && <div className="scrim" onClick={() => setPanel(null)} />}
+      {note && <><div className="scrim" onClick={() => setNote(null)} />
+        <aside className="panel footnote" aria-label="Note" style={{ left: Math.max(16, Math.min(innerWidth - 416, note.x - 200)), ...(note.y > innerHeight * 0.6 ? { bottom: innerHeight - note.y + 34 } : { top: note.y + 10 }) }}>
+          <p lang={book.lang}>{note.text}</p>
+          {note.word !== undefined && <button className="link" onClick={() => { setNote(null); leap(note.word!); }}>Go to the note</button>}
+        </aside></>}
+      {ended && <End book={book} saved={notes.filter((n) => n.kind === 'sentence').length} next={next} open={openNext} close={close} stay={() => setEnded(false)}
+        again={() => { setEnded(false); setOrigin(null); jumpTo(book.start ?? 0); }} />}
       {picture && <Lightbox src={picture} close={() => setPicture('')} />}
       {panel === 'find' && finder && <FindPanel finder={finder} query={query} setQuery={(q) => { setQuery(q); setFound(null); }} page={pageLabel} open={(m) => { setFound(m); leap(m.word); }} />}
       {panel === 'toc' && (

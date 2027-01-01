@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import { ContentBuilder, ImportError, type Asset, type Block, type BlockKind, type Mark, type ParsedBook } from './model';
+import { ContentBuilder, ImportError, type Asset, type Block, type BlockKind, type Link, type Mark, type ParsedBook } from './model';
 
 const FONT_ALGORITHMS = ['http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC'];
 const IMAGE_TYPES = /\.(jpe?g|png|gif|webp|svg|avif|bmp)$/i;
@@ -40,9 +40,11 @@ const SKIP = new Set(['script', 'style', 'head', 'template', 'audio', 'video', '
 /** Turns a page's markup to plain blocks. No book markup ever reaches the app's own page. */
 export function walkBody(
   body: Element, emit: (b: Block) => void, image: (src: string) => string | undefined, anchor: (id: string) => void,
+  link: (href: string) => string | undefined = () => undefined,
 ) {
   let text = '';
   let marks: Mark[] = [];
+  let links: Link[] = [];
   let pending: string[] = [];
   let kind: BlockKind = 'p';
   let pre = false;
@@ -54,13 +56,14 @@ export function walkBody(
     for (const id of pending) anchor(id);
     pending = [];
     if (t.trim()) {
-      const m = marks
-        .map(([s, e, k]): Mark => [Math.max(0, s - lead), Math.min(t.length, e - lead), k])
+      const fit = <T,>(list: [number, number, T][]) => list
+        .map(([s, e, x]): [number, number, T] => [Math.max(0, s - lead), Math.min(t.length, e - lead), x])
         .filter(([s, e]) => e > s);
+      const m: Mark[] = fit(marks), l: Link[] = fit(links);
       if (kind === 'li') fresh = false;
-      emit({ k: kind, t, ...(m.length && { m }), ...(kind === 'li' && item !== undefined && { n: item }) });
+      emit({ k: kind, t, ...(m.length && { m }), ...(l.length && { l }), ...(kind === 'li' && item !== undefined && { n: item }) });
     }
-    text = ''; marks = [];
+    text = ''; marks = []; links = [];
   };
   const addText = (s: string) => {
     if (pre) { text += s; return; }
@@ -115,6 +118,9 @@ export function walkBody(
       : tag === 'strong' || tag === 'b' ? 'b'
       : (tag === 'sup' && (el.querySelector('a') || el.closest('a'))) || /\bnoteref\b/.test(el.getAttribute('epub:type') ?? '') ? 's' : null;
     if (style && text.length > from) marks.push([from, text.length, style]);
+    const href = tag === 'a' ? el.getAttribute('href') ?? el.getAttribute('xlink:href') : null;
+    const to = href && text.length > from ? link(href) : undefined;
+    if (to) links.push([from, text.length, to]);
     if (isBlock) flush();
     kind = before.kind; pre = before.pre; item = before.item;
   };
@@ -194,6 +200,10 @@ export async function parseEpub(data: Uint8Array, fileName: string): Promise<Par
     }, image(item.path), (id) => {
       const key = `${item.path}#${id}`;
       if (!anchors.has(key)) anchors.set(key, b.words);
+    }, (href) => {
+      if (/^(?:https?|mailto):/i.test(href)) return href;
+      const [path, frag] = resolvePath(item.path, href);
+      return path ? `${href.startsWith('#') ? '!' : ''}${path}#${frag}` : undefined; // ! for a link in the same file.
     });
   }
 
@@ -241,6 +251,27 @@ export async function parseEpub(data: Uint8Array, fileName: string): Promise<Par
 
   const content = b.finish();
   if (!content.sections.length) throw new ImportError('No readable pages were found in this EPUB.');
+
+  // Links inside the book lead to a word. Notes that are kept out of the text are carried in the link.
+  const pages = new Map<string, Document | null>();
+  const aside = async (path: string, frag: string) => {
+    if (!frag || !entry(path)) return undefined;
+    if (!pages.has(path)) pages.set(path, parsePage(await read(path) ?? ''));
+    const note = pages.get(path)?.getElementById(frag)?.textContent?.replace(/\s+/g, ' ').trim();
+    return note ? `text:${note.slice(0, 2000)}` : undefined;
+  };
+  for (const s of content.sections) for (const block of s.blocks) {
+    if (!block.l) continue;
+    const l: Link[] = [];
+    for (const [from, end, raw] of block.l) {
+      if (typeof raw === 'number' || /^(?:https?|mailto):/i.test(raw)) { l.push([from, end, raw]); continue; }
+      const to = raw.replace(/^!/, '');
+      const cut = to.lastIndexOf('#'), path = to.slice(0, cut), frag = to.slice(cut + 1);
+      const word = anchors.get(to) ?? (await aside(path, frag)) ?? (to === raw ? anchors.get(path) : undefined);
+      if (word !== undefined) l.push([from, end, typeof word === 'number' ? Math.min(word, Math.max(0, content.words - 1)) : word]);
+    }
+    if (l.length) block.l = l; else delete block.l;
+  }
 
   const assets: Asset[] = [];
   for (const [path, name] of assetNames) assets.push({ name, data: await zip.file(path)!.async('uint8array') });

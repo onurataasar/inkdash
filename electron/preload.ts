@@ -8,6 +8,12 @@ contextBridge.exposeInMainWorld('desktop', {
   frame: (dark: boolean, background: string, bar: string, symbols: string) => ipcRenderer.send('frame', dark, background, bar, symbols),
   autoUpdate: (on: boolean) => ipcRenderer.send('update:auto', on),
   installUpdate: () => ipcRenderer.send('update:install'),
+  openLink: (url: string) => ipcRenderer.send('link', url),
+  onOpenFile: (open: (name: string, data: Uint8Array) => void) => {
+    ipcRenderer.removeAllListeners('file:open');
+    ipcRenderer.on('file:open', (_e, name: string, data: Uint8Array) => open(name, data));
+    ipcRenderer.send('file:ready');
+  },
   freeBooks: () => ipcRenderer.invoke('free:prepare'),
   findFree: (query: string) => ipcRenderer.invoke('free:search', query),
   freeShelves: () => ipcRenderer.invoke('free:shelves'),

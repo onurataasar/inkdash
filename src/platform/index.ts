@@ -13,6 +13,7 @@ export interface Store {
   list(): Promise<BookMeta[]>;
   add(book: NewBook): Promise<void>;
   content(id: string): Promise<BookContent>;
+  saveContent(id: string, content: BookContent): Promise<void>;
   original(id: string): Promise<Uint8Array>;
   asset(id: string, name: string): Promise<Uint8Array>;
   update(id: string, patch: Partial<BookMeta>): Promise<void>;
@@ -34,6 +35,10 @@ export interface Desktop {
   /** Calls back with the version once an update is downloaded. */
   onUpdate(ready: (version: string) => void): () => void;
   installUpdate(): void;
+  /** Opens a web or mail address outside the app. */
+  openLink(url: string): void;
+  /** Calls back with book files that were opened with the app in the system. */
+  onOpenFile(open: (name: string, data: Uint8Array) => void): void;
   /** Gets Project Gutenberg's list ready and returns its length. */
   freeBooks(): Promise<number>;
   findFree(query: string): Promise<FreeBook[]>;

@@ -27,6 +27,8 @@ const exe = readdirSync(programs).map((d) => path.join(programs, d, 'Inkdash.exe
 if (!exe) throw new Error('The installer did not install the app');
 const version = () => { try { return powershell(`(Get-Item '${exe}').VersionInfo.ProductVersion`); } catch { return ''; } };
 console.log('Installed', version());
+const command = powershell("(Get-ItemProperty 'HKCU:\\Software\\Classes\\Inkdash.Book\\shell\\open\\command').'(default)'");
+if (!command.includes('Inkdash.exe')) throw new Error(`EPUB files are not set up: ${command}`);
 writeFileSync(path.join(path.dirname(exe), 'resources', 'app-update.yml'),
   `provider: generic\nurl: http://127.0.0.1:${server.address().port}\nupdaterCacheDirName: inkdash-updater\n`);
 

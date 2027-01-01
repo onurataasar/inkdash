@@ -27,7 +27,7 @@ const LANGS = {
       'Download for Windows': 'Windows için indir',
       'Windows 10 or 11, 123 MB': 'Windows 10 veya 11, 123 MB',
 
-      'Coming soon to macOS, iOS and Android.': 'Yakında macOS, iOS ve Android’de.', 'Coming soon': 'Yakında',
+      'Coming soon to the Microsoft Store, Mac, iPhone, iPad and Android.': 'Yakında Microsoft Store’da, Mac, iPhone, iPad ve Android’de.', 'Coming soon': 'Yakında',
 
       'Press M and it is a book again': 'M tuşuna bas, yine kitap olsun',
       'Fast mode and pages share one place, so you can switch in the middle of a sentence. Pages turn like paper, or change at once if you prefer. PDFs can also show their original pages.':
@@ -59,8 +59,9 @@ const LANGS = {
       'Your own files': 'Kendi dosyaların', 'Add EPUB, PDF and TXT files, or open one from Windows with a double-click.': 'EPUB, PDF ve TXT dosyalarını ekle ya da Windows’ta çift tıklayarak aç.',
       'A folder it watches': 'İzlenen klasör', 'Pick a folder, and any book you save there shows up in the library.': 'Bir klasör seç, oraya kaydettiğin her kitap kitaplığına gelsin.',
       'Free classics': 'Ücretsiz klasikler', 'Search more than 75,000 free books from Project Gutenberg and add them in one click.': 'Project Gutenberg’deki 75.000’den fazla ücretsiz kitapta ara, tek tıkla ekle. Çoğu İngilizce.',
-      'The Inkdash library with the current book on top, and a row of covers showing progress and time left':
-        'Inkdash kitaplığı: üstte okunan kitap, altında ilerlemeyi ve kalan süreyi gösteren kapaklar',
+      'The Inkdash library with the current book on top, and two rows of covers showing progress and time left':
+        'Inkdash kitaplığı: üstte okunan kitap, altında ilerlemeyi ve kalan süreyi gösteren iki sıra kapak',
+      'Inkdash comes without books, and the covers in this picture are our own designs.': 'Inkdash kitapsız gelir; bu resimdeki kapakları biz tasarladık.',
 
       'Made for whole books': 'Koca kitaplar için',
       'See what is left': 'Ne kadar kaldığını gör', 'Time left in the chapter and in the book, at your speed.': 'Bölümün ve kitabın bitmesine kalan süre, senin hızınla.',
@@ -90,6 +91,8 @@ const LANGS = {
 
       'Free to download': 'Ücretsiz indir',
       'Version 0.7.0, for 64-bit Windows 10 or 11, 123 MB.': 'Sürüm 0.7.0, 64 bit Windows 10 veya 11 için, 123 MB.', 'All versions': 'Tüm sürümler',
+      'Inkdash is on its way to the Microsoft Store. Until it is there, this installer from GitHub is the one to use.': 'Inkdash yakında Microsoft Store’da. O zamana kadar GitHub’daki bu kurulum dosyasını kullan.',
+      'Mac, iPhone and iPad': 'Mac, iPhone ve iPad',
       'Windows may show a blue “Windows protected your PC” warning, because the installer is not signed yet. If you downloaded it from here, choose “More info”, then “Run anyway”.':
         'Kurulum dosyası henüz imzalı olmadığı için Windows mavi bir “Windows kişisel bilgisayarınızı korudu” uyarısı gösterebilir. Dosyayı buradan indirdiysen “Ek bilgi”ye, sonra “Yine de çalıştır”a tıkla.',
       'After that, Inkdash updates itself.': 'Bundan sonra Inkdash kendini günceller.',

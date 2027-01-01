@@ -36,6 +36,7 @@ export const tr: Text = {
   zoomOut: 'Uzaklaştır',
 
   lib: {
+    chapter: (name) => `Bölüm ${name}`,
     views: 'Görünümler', books: 'Kitaplar', free: 'Ücretsiz kitaplar', saved: 'Kaydedilenler', stats: 'İstatistikler',
     search: 'Kitap ara',
     current: 'Okuduğun kitap',
@@ -138,6 +139,11 @@ export const tr: Text = {
     none: (word) => `“${word}” için bir şey bulunamadı.`,
     failed: 'Arama yapılamadı. Bağlantını kontrol et.', again: 'Tekrar dene',
     more: (site) => `Devamı: ${site === 'Wikipedia' ? 'Vikipedi' : 'Vikisözlük'}`,
+    translate: 'Google Çeviri', only: (language) => `Türkçesi bulunamadı. Dili: ${language}.`,
+    kinds: {
+      Noun: 'Ad', 'Proper noun': 'Özel ad', Verb: 'Eylem', Adjective: 'Sıfat', Adverb: 'Zarf', Pronoun: 'Zamir', Preposition: 'Edat', Conjunction: 'Bağlaç', Interjection: 'Ünlem',
+      Determiner: 'Belirteç', Numeral: 'Sayı', Number: 'Sayı', Phrase: 'Deyim', 'Prepositional phrase': 'Deyim', Proverb: 'Atasözü', Prefix: 'Ön ek', Suffix: 'Son ek', Article: 'Tanımlık', Participle: 'Ortaç',
+    },
   },
 
   sound: {

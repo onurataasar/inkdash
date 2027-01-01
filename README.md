@@ -2,7 +2,7 @@
 
 A desktop ebook reader built for reading fast. Add EPUB, PDF and TXT files to your library, then read them one to three words at a time with one letter coloured to hold your eye, or as normal pages.
 
-Your books and everything about your reading stay on your computer. There is no account. The app asks GitHub whether there is a newer version, which you can turn off in the settings. If you open Free books, it fetches Project Gutenberg's list of books, the covers of the books you see and the books you add; what you search for stays on your computer. Nothing is looked up by itself: only when you press Look up does the selected word go to Wikipedia and Wiktionary, and only Search the web opens your browser with it.
+Your books and everything about your reading stay on your computer. There is no account. The app asks GitHub whether there is a newer version, which you can turn off in the settings. If you open Free books, it fetches Project Gutenberg's list of books, the covers of the books you see and the books you add; what you search for stays on your computer. Nothing is looked up by itself: only when you press Look up does the selected word go to Wikipedia and Wiktionary, and only Search the web and Google Translate open your browser with it.
 
 ## Reading
 
@@ -44,7 +44,7 @@ Fast mode spends more time on hard sentences and less on easy ones, measured aga
 
 Rain, a fireplace, a café, waves, wind and soft noise can play while you read, one at a time or two mixed. They come with the app and fade out when you stop.
 
-Select a word or a name, in the page or in the text below the word, to see its entry in Wiktionary and Wikipedia in the book's language, or to search for it in your browser.
+Select a word or a name, in the page or in the text below the word, to see what Wiktionary and Wikipedia say about it, or to search for it in your browser. The answer is in the language of the app, whatever the book is in: with the app in Turkish, an English word gets its Turkish meaning. When there is none, you get the entry in the book's language, and a button for Google Translate.
 
 ## Game controllers
 

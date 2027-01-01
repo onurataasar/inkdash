@@ -3,11 +3,13 @@ import type { BookMeta } from '../core/model';
 import { formatMinutes, splitAtFocus } from '../core/rsvp';
 import type { Settings } from '../core/settings';
 import type { Note } from '../core/notes';
+import { chapterName, matches } from '../core/text';
 import { store } from '../platform';
 import type { ImportJob, Mode, SetSettings } from './App';
 import { FreeBooks } from './FreeBooks';
 import { Icon, Mark } from './Icon';
 import { NoteList } from './Saved';
+import { Select } from './Select';
 import { SettingsPanel } from './SettingsPanel';
 import { Stats } from './Stats';
 
@@ -21,14 +23,14 @@ interface Props {
 export function progressOf(b: BookMeta): number {
   if (b.finished) return 1;
   if (!b.words) return b.pages ? (b.page ?? 0) / b.pages : 0;
-  return Math.min(b.position / b.words, 0.99);
+  return b.position <= (b.start ?? 0) ? 0 : Math.min(b.position / b.words, 0.99);
 }
 function timeLeft(b: BookMeta, wpm: number, long = false): string {
   if (b.finished) return 'Finished';
   if (!b.words) return b.pages === 1 ? '1 page' : `${b.pages} pages`;
   const time = formatMinutes((b.words - b.position) / wpm);
   if (long) return `${time[0].toUpperCase()}${time.slice(1)} left at ${wpm} words a minute.`;
-  return b.position ? `${time} left` : time;
+  return progressOf(b) ? `${time} left` : time;
 }
 const percent = (b: BookMeta) => `${Math.floor(progressOf(b) * 100)}%`;
 
@@ -57,12 +59,15 @@ export function Cover({ book }: { book: BookMeta }) {
     return () => { gone = true; if (made) URL.revokeObjectURL(made); };
   }, [book.id, book.cover]);
   if (book.cover) return <div className="cover">{url && <img src={url} alt="" draggable={false} />}</div>;
-  const art = parseInt(book.id.slice(0, 2), 16) % ART.length;
+  return <MadeCover title={book.title} author={book.author} lang={book.lang} seed={parseInt(book.id.slice(0, 4), 16)} />;
+}
+/** A drawn cover for books without a picture. */
+export function MadeCover({ title, author, lang, seed }: { title: string; author: string; lang?: string; seed: number }) {
   return (
-    <div className="cover made" data-tone={parseInt(book.id.slice(2, 4), 16) % 6}>
-      <svg viewBox="0 0 200 300" aria-hidden="true">{ART[art]}</svg>
-      <p lang={book.lang}>{book.title}</p>
-      <small>{book.author}</small>
+    <div className="cover made" data-tone={(seed & 255) % 6}>
+      <svg viewBox="0 0 200 300" aria-hidden="true">{ART[(seed >> 8) % ART.length]}</svg>
+      <p lang={lang}>{title}</p>
+      <small>{author}</small>
     </div>
   );
 }
@@ -148,8 +153,7 @@ export function Library(p: Props) {
   }, [menu]);
 
   const shown = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase();
-    const list = books.filter((b) => !q || `${b.title} ${b.author}`.toLocaleLowerCase().includes(q));
+    const list = books.filter((b) => matches(query, b.title, b.author));
     const by: Record<Settings['sort'], (a: BookMeta, b: BookMeta) => number> = {
       recent: (a, b) => Math.max(b.openedAt ?? 0, b.addedAt) - Math.max(a.openedAt ?? 0, a.addedAt),
       added: (a, b) => b.addedAt - a.addedAt,
@@ -161,9 +165,8 @@ export function Library(p: Props) {
 
   const current = useMemo(() => books.filter((b) => b.openedAt && !b.finished).sort((a, b) => b.openedAt! - a.openedAt!)[0], [books]);
   const savedIn = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase();
     return books.map((book) => ({
-      book, list: (notes[book.id] ?? []).filter((n) => !q || `${n.text} ${book.title} ${book.author}`.toLocaleLowerCase().includes(q)),
+      book, list: (notes[book.id] ?? []).filter((n) => matches(query, n.text, book.title, book.author)),
     })).filter((x) => x.list.length).sort((a, b) => (b.book.openedAt ?? 0) - (a.book.openedAt ?? 0));
   }, [books, notes, query]);
   const pick = () => input.current?.click();
@@ -176,8 +179,7 @@ export function Library(p: Props) {
       onDrop={(e) => { e.preventDefault(); setDrag(0); p.addFiles([...e.dataTransfer.files]); }}>
       <input ref={input} type="file" hidden multiple accept=".epub,.pdf,.txt" data-testid="files"
         onChange={(e) => { p.addFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
-      <header className="band">
-        <div className="libbar">
+      <header className="libbar">
           <h1 className="logo"><Mark />inkdash</h1>
           {(books.length > 0 || view !== 'books') && <nav className="views" aria-label="Views">
             {([['books', 'Books'], ['free', 'Free books'], ['saved', 'Saved'], ['stats', 'Stats']] as const).map(([id, name]) =>
@@ -190,13 +192,14 @@ export function Library(p: Props) {
             </label>}
             <button className="btn light" onClick={pick}><Icon name="plus" size={18} />Add books</button>
           </>}
-        </div>
+      </header>
+      <div className="scroll" key={view}>
         {view === 'books' && current && !query && (
-          <section className="current" aria-label="Current book">
+          <section className="band current" aria-label="Current book">
             <Cover book={current} />
             <div>
               <h2 lang={current.lang}>{current.title}</h2>
-              <p>{[current.chapter?.replace(/[.\s]+$/, ''), timeLeft(current, settings.wpm, true)].filter(Boolean).join('. ')}</p>
+              <p>{[current.chapter && chapterName(current.chapter, current.lang).replace(/[.\s]+$/, ''), timeLeft(current, settings.wpm, true)].filter(Boolean).join('. ')}</p>
               <span className="bar"><i style={{ width: percent(current) }} /></span>
               <div className="row">
                 {current.words > 0 && <button className="btn primary big" onClick={() => p.open(current.id, 'fast')}><Icon name="play" size={22} />Keep reading fast</button>}
@@ -205,7 +208,6 @@ export function Library(p: Props) {
             </div>
           </section>
         )}
-      </header>
 
       {jobs.length > 0 && <ul className="jobs" aria-live="polite">
         {jobs.map((j) => (
@@ -217,7 +219,7 @@ export function Library(p: Props) {
         ))}
       </ul>}
 
-      {view === 'free' ? <FreeBooks addFiles={p.addFiles} /> : books.length === 0 ? (
+      {view === 'free' ? <FreeBooks add={(file) => { p.addFiles([file]); setQuery(''); setView((v) => (v === 'free' ? 'books' : v)); }} /> : books.length === 0 ? (
         <main className="empty">
           <Flash words={DEMO} />
           <p>Add a book to start reading. Drop EPUB, PDF or TXT files here, or pick them from your computer.</p>
@@ -227,7 +229,7 @@ export function Library(p: Props) {
           </div>
         </main>
       ) : view === 'stats' ? (
-        <main><div className="libhead"><h2>Your reading</h2></div><Stats finished={books.filter((b) => b.finished).length} /></main>
+        <main><div className="libhead"><h2>Your reading</h2></div><Stats finished={books.filter((b) => b.finished).length + settings.finishedRemoved} /></main>
       ) : view === 'saved' ? (
         <main className="saved">
           {savedIn.length === 0 && <p className="none">{query ? `Nothing saved matches “${query}”.` : 'While you read, press S to save the sentence or B to bookmark your place. They show up here.'}</p>}
@@ -246,10 +248,8 @@ export function Library(p: Props) {
         <main>
           <div className="libhead">
             <h2>Your library</h2>
-            <select aria-label="Sort books" value={settings.sort} onChange={(e) => p.change({ sort: e.target.value as Settings['sort'] })}>
-              <option value="recent">Last read</option><option value="added">Date added</option>
-              <option value="title">Title</option><option value="author">Author</option>
-            </select>
+            <Select label="Sort books" value={settings.sort} set={(sort) => p.change({ sort: sort as Settings['sort'] })}
+              options={[{ value: 'recent', label: 'Last read' }, { value: 'added', label: 'Date added' }, { value: 'title', label: 'Title' }, { value: 'author', label: 'Author' }]} />
           </div>
           {shown.length === 0 && <p className="none">No book matches “{query}”.</p>}
           <ul className="grid">
@@ -269,7 +269,7 @@ export function Library(p: Props) {
                     {b.words > 0 && <button onClick={() => p.open(b.id, 'fast')}>Read fast</button>}
                     <button onClick={() => p.open(b.id, 'page')}>Open as pages</button>
                     <button onClick={() => { setMenu(null); setEditing(b); }}>Edit details</button>
-                    {progressOf(b) > 0 && <button onClick={() => { setMenu(null); p.update(b.id, { position: 0, page: 0, finished: false }); }}>Start over</button>}
+                    {progressOf(b) > 0 && <button onClick={() => { setMenu(null); p.update(b.id, { position: b.start ?? 0, page: 0, finished: false }); }}>Start over</button>}
                     <button className="red" onClick={() => { setMenu(null); setRemoving(b); }}>Remove</button>
                   </div>
                 )}
@@ -278,6 +278,7 @@ export function Library(p: Props) {
           </ul>
         </main>
       )}
+      </div>
       {setup && <><div className="scrim" onClick={() => setSetup(false)} /><SettingsPanel settings={settings} change={p.change} folder={p.folder} setFolder={p.setFolder} /></>}
       {drag > 0 && <div className="dropping"><p>Drop to add to your library</p></div>}
       {editing && <Details book={editing} done={(patch) => { if (patch) p.update(editing.id, patch); setEditing(null); }} />}

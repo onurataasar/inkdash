@@ -4,18 +4,43 @@ import { store } from '../platform';
 
 const MIME: Record<string, string> = { svg: 'image/svg+xml', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp' };
 
-export function Picture({ id, name, ready }: { id: string; name: string; ready(): void }) {
-  const [url, setUrl] = useState<string>();
-  useEffect(() => {
-    let made: string | undefined, gone = false;
-    void store.asset(id, name).then((d) => {
-      if (gone) return;
-      made = URL.createObjectURL(new Blob([d as BlobPart], { type: MIME[name.split('.').pop()!] }));
-      setUrl(made);
+/** Pictures of the open book, kept until another book is opened. */
+let owner = '';
+const made = new Map<string, { url?: string; job: Promise<string | undefined> }>();
+function picture(id: string, name: string) {
+  if (owner !== id) {
+    for (const p of made.values()) if (p.url) URL.revokeObjectURL(p.url);
+    made.clear();
+    owner = id;
+  }
+  let p = made.get(name);
+  if (!p) {
+    const entry: { url?: string; job: Promise<string | undefined> } = { job: Promise.resolve(undefined) };
+    entry.job = store.asset(id, name).then(async (d) => {
+      const url = URL.createObjectURL(new Blob([d as BlobPart], { type: MIME[name.split('.').pop()!] }));
+      if (made.get(name) !== entry) { URL.revokeObjectURL(url); return undefined; }
+      entry.url = url;
+      const img = new Image();
+      img.src = url;
+      await img.decode().catch(() => undefined);
+      return url;
     }).catch(() => undefined);
-    return () => { gone = true; if (made) URL.revokeObjectURL(made); };
+    made.set(name, entry);
+    p = entry;
+  }
+  return p;
+}
+/** Loads pictures ahead, so that pages with them can be laid out at once. */
+export const pictures = (id: string, names: string[]) => Promise.all(names.map((n) => picture(id, n).job));
+
+export function Picture({ id, name, ready }: { id: string; name: string; ready(): void }) {
+  const [url, setUrl] = useState(() => picture(id, name).url);
+  useEffect(() => {
+    let gone = false;
+    void picture(id, name).job.then((u) => { if (!gone) setUrl(u); });
+    return () => { gone = true; };
   }, [id, name]);
-  return <figure>{url && <img src={url} alt="" onLoad={ready} draggable={false} />}</figure>;
+  return <figure>{url && <img src={url} alt="" title="Click to enlarge" onLoad={ready} draggable={false} />}</figure>;
 }
 
 /** Renders part of a block's text with its italic, bold and note marks. */
@@ -32,8 +57,8 @@ function styled(text: string, from: number, to: number, marks: Mark[] | undefine
 const TAG = { p: 'p', h1: 'h1', h2: 'h2', h3: 'h3', quote: 'blockquote', li: 'p', pre: 'pre', img: 'div', hr: 'hr' } as const;
 
 /** One block with each word in a span that carries its word index. */
-export const BlockView = memo(function BlockView({ block, start, id, ready, from, to }: {
-  block: Block; start: number; id?: string; ready?(): void; from?: number; to?: number;
+export const BlockView = memo(function BlockView({ block, start, id, ready, from, to, cls }: {
+  block: Block; start: number; id?: string; ready?(): void; from?: number; to?: number; cls?: string;
 }) {
   if (block.k === 'hr') return <hr />;
   if (block.k === 'img') return id && block.src ? <Picture id={id} name={block.src} ready={ready ?? (() => undefined)} /> : null;
@@ -50,5 +75,5 @@ export const BlockView = memo(function BlockView({ block, start, id, ready, from
     out.push(<span key={n} data-w={n} className={inside(n) ? 'here' : undefined}>{styled(block.t, w.start, w.end, block.m)}{gap}</span>);
     at = w.end + gap.length;
   });
-  return <Tag className={block.k === 'li' ? 'li' : undefined}>{out}</Tag>;
+  return <Tag className={block.k === 'li' ? 'li' : cls} data-n={block.n}>{out}</Tag>;
 });

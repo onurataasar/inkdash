@@ -4,6 +4,7 @@ import type { BookContent } from '../core/model';
 import { pageOf } from '../core/pdf-text';
 import { store } from '../platform';
 import { Icon } from './Icon';
+import { typing } from './keys';
 import type { Place } from './Reader';
 
 /** Shows PDF pages as they were made. */
@@ -80,7 +81,7 @@ export function PdfMode({ id, content, place, jump, move, turned }: {
   const size = (by: number) => setZoom((z) => Math.min(4, Math.max(1, Math.round((z + by) * 4) / 4)));
   const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
   keys.current = (e) => {
-    if ((e.target as Element).matches('input:not([type=range]), select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (typing(e)) return;
     const el = area.current!;
     const act: Record<string, () => void> = {
       ArrowRight: () => turn(1), ArrowLeft: () => turn(-1), PageDown: () => turn(1), PageUp: () => turn(-1),

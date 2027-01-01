@@ -30,13 +30,23 @@ export function App() {
     void store.loadSettings().then((s) => setAll(withDefaults(s)));
   }, []);
 
-  const theme = settings?.theme;
+  const theme = settings?.theme, reading = !!open;
   useLayoutEffect(() => {
     if (!theme) return;
     document.documentElement.dataset.theme = theme;
     const css = getComputedStyle(document.documentElement);
-    desktop.frame(css.colorScheme === 'dark', css.getPropertyValue('--bg').trim());
-  }, [theme]);
+    const colour = (name: string) => css.getPropertyValue(name).trim();
+    desktop.frame(css.colorScheme === 'dark', colour('--bg'), colour(reading ? '--bg' : '--band'), colour(reading ? '--text' : '--band-text'));
+  }, [theme, reading]);
+  // Room for the window buttons at the right end of the top bar. There are none in full screen.
+  useLayoutEffect(() => {
+    const bar = (navigator as { windowControlsOverlay?: EventTarget & { visible: boolean; getTitlebarAreaRect(): DOMRect } }).windowControlsOverlay;
+    if (!bar) return;
+    const fit = () => document.documentElement.style.setProperty('--controls', `${bar.visible ? Math.max(0, innerWidth - bar.getTitlebarAreaRect().right) : 0}px`);
+    fit();
+    bar.addEventListener('geometrychange', fit);
+    return () => bar.removeEventListener('geometrychange', fit);
+  }, []);
   const auto = settings?.autoUpdate;
   useEffect(() => { if (auto !== undefined) desktop.autoUpdate(auto); }, [auto]);
   useEffect(() => desktop.onUpdate(setUpdateReady), []);
@@ -62,6 +72,7 @@ export function App() {
   }, []);
   const remove = useCallback(async (id: string) => {
     await store.remove(id);
+    if (known.current.find((b) => b.id === id)?.finished) setAll((s) => s && { ...s, finishedRemoved: s.finishedRemoved + 1 });
     setBooks((list) => list && list.filter((b) => b.id !== id));
   }, []);
 
@@ -98,6 +109,22 @@ export function App() {
   useEffect(() => {
     if (loaded) void desktop.watchFolder((name, data) => addFiles([new File([data as BlobPart], name)])).then(setFolder);
   }, [loaded, addFiles]);
+
+  // The library takes dropped files itself. An open book sends them there.
+  useEffect(() => {
+    if (!reading) return;
+    const over = (e: DragEvent) => e.preventDefault();
+    const drop = (e: DragEvent) => {
+      e.preventDefault();
+      const files = [...(e.dataTransfer?.files ?? [])];
+      if (!files.length) return;
+      addFiles(files);
+      setNotice(files.length === 1 ? 'Adding the file to your library.' : `Adding ${files.length} files to your library.`);
+    };
+    addEventListener('dragover', over);
+    addEventListener('drop', drop);
+    return () => { removeEventListener('dragover', over); removeEventListener('drop', drop); };
+  }, [reading, addFiles]);
 
   if (!books || !settings) return null;
   const book = open && books.find((b) => b.id === open.id);

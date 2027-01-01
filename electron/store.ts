@@ -8,7 +8,7 @@ import type { NewBook } from '../src/core/import';
 const ID = /^[a-f0-9]{64}$/;
 const ASSET = /^(?:cover\.jpg|i\d+\.[a-z]{3,4})$/;
 /** Fields the app may change on a stored book. */
-const EDITABLE = ['title', 'author', 'position', 'page', 'openedAt', 'finished', 'chapter'] as const;
+const EDITABLE = ['title', 'author', 'position', 'page', 'openedAt', 'finished', 'chapter', 'contents'] as const;
 
 async function writeAtomic(file: string, data: string) {
   const tmp = `${file}.tmp`;

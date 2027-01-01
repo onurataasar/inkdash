@@ -1,6 +1,8 @@
-import { DEFAULTS, PAGE_SIZE, THEMES, WORD_AREA, type Settings } from '../core/settings';
+import { useState } from 'react';
+import { DEFAULTS, FONTS, PAGE_SIZE, fontFamily, THEMES, WORD_AREA, type Settings } from '../core/settings';
 import { desktop } from '../platform';
 import type { Mode, SetSettings } from './App';
+import { Select, type Option } from './Select';
 
 function Pick<T extends string | number>({ label, value, options, set }: { label: string; value: T; options: [T, string][]; set(v: T): void }) {
   return (
@@ -23,6 +25,24 @@ function Check({ label, hint, value, set }: { label: string; hint: string; value
   return <label className="check"><input type="checkbox" checked={value} onChange={(e) => set(e.target.checked)} /><span>{label}<small>{hint}</small></span></label>;
 }
 
+/** Fonts that come with the app, and after opening the list, those on this computer. */
+let installed: string[] = [];
+function FontPick({ label, value, first, set }: { label: string; value: string; first?: Option; set(v: string): void }) {
+  const [local, setLocal] = useState(installed);
+  const own = FONTS.map(([id, name]): Option => ({ value: id, label: name, font: fontFamily(id), group: 'Inkdash' }));
+  const rest = (local.length || !value.startsWith('local:') ? local : [value.slice(6)])
+    .map((name): Option => ({ value: `local:${name}`, label: name, font: fontFamily(`local:${name}`), group: 'On this computer' }));
+  return (
+    <div className="field"><span>{label}</span>
+      <Select wide label={label} value={value} options={[...(first ? [first] : []), ...own, ...rest]} set={set} opened={() => {
+        if (installed.length || !window.queryLocalFonts) return;
+        void window.queryLocalFonts().then((fonts) => { installed = [...new Set(fonts.map((f) => f.family))].sort((a, b) => a.localeCompare(b)); setLocal(installed); }, () => undefined);
+      }} />
+    </div>
+  );
+}
+declare global { interface Window { queryLocalFonts?(): Promise<{ family: string }[]> } }
+
 export function SettingsPanel({ settings: s, change, mode, pdf, folder, setFolder }: {
   settings: Settings; change: SetSettings; mode?: Mode; pdf?: boolean; folder?: string | null; setFolder?(path: string | null): void;
 }) {
@@ -36,15 +56,22 @@ export function SettingsPanel({ settings: s, change, mode, pdf, folder, setFolde
           <small className="hint">Drag the word to move it, or use these.</small></div>
         <Range label="Left to right" value={s.wordX} min={WORD_AREA.x[0]} max={WORD_AREA.x[1]} step={0.01} show="" set={(wordX) => change({ wordX })} />
         <Range label="Top to bottom" value={s.wordY} min={WORD_AREA.y[0]} max={WORD_AREA.y[1]} step={0.01} show="" set={(wordY) => change({ wordY })} />
+        <FontPick label="Font" value={s.fastFont} first={{ value: 'display', label: 'Gabarito', font: 'var(--font-display)', group: 'Inkdash' }} set={(fastFont) => change({ fastFont })} />
+        <Check label="Keep the text visible" hint="The text around the word stays on screen while it plays." value={s.keepText} set={(keepText) => change({ keepText })} />
         <Check label="Show the page" hint="The book page stays next to the word and follows along." value={s.showPage} set={(showPage) => change({ showPage })} />
         <Check label="Pause at punctuation" hint="Long words and sentence ends stay longer. The average speed stays as set." value={s.pauses} set={(pauses) => change({ pauses })} />
         <Check label="Ease in" hint="Start a little slower each time you press play." value={s.ramp} set={(ramp) => change({ ramp })} />
       </> : mode && <>
         {pdf && <Pick label="PDF pages" value={s.pdfView} options={[['original', 'Original'], ['text', 'Text only']]} set={(pdfView) => change({ pdfView })} />}
         {(!pdf || s.pdfView === 'text') && <>
-          <Range label="Text size" value={s.pageSize} {...PAGE_SIZE} step={1} show={`${s.pageSize}`} set={(pageSize) => change({ pageSize })} />
+          <div className="field line"><span>Text size</span><div className="row">
+            <button className="round small" aria-label="Smaller text" disabled={s.pageSize <= PAGE_SIZE.min} onClick={() => change({ pageSize: s.pageSize - 1 })}>A</button>
+            <output>{s.pageSize}</output>
+            <button className="round large" aria-label="Larger text" disabled={s.pageSize >= PAGE_SIZE.max} onClick={() => change({ pageSize: s.pageSize + 1 })}>A</button>
+          </div></div>
+          <Pick label="Page turn" value={s.pageTurn} options={[['book', 'Book'], ['off', 'Off']]} set={(pageTurn) => change({ pageTurn })} />
           <Range label="Line spacing" value={s.lineHeight} min={1.25} max={2} step={0.05} show={s.lineHeight.toFixed(2)} set={(lineHeight) => change({ lineHeight })} />
-          <Pick label="Font" value={s.pageFont} options={[['serif', 'Newsreader'], ['sans', 'Atkinson']]} set={(pageFont) => change({ pageFont })} />
+          <FontPick label="Font" value={s.pageFont} set={(pageFont) => change({ pageFont })} />
           <Pick label="Two pages" value={s.columns} options={[['auto', 'When wide'], ['one', 'Never']]} set={(columns) => change({ columns })} />
         </>}
       </>}

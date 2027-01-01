@@ -46,6 +46,7 @@ export function walkBody(
   let pending: string[] = [];
   let kind: BlockKind = 'p';
   let pre = false;
+  let item: number | undefined, fresh = false;
 
   const flush = () => {
     const lead = pre ? 0 : text.length - text.trimStart().length;
@@ -56,7 +57,8 @@ export function walkBody(
       const m = marks
         .map(([s, e, k]): Mark => [Math.max(0, s - lead), Math.min(t.length, e - lead), k])
         .filter(([s, e]) => e > s);
-      emit(m.length ? { k: kind, t, m } : { k: kind, t });
+      if (kind === 'li') fresh = false;
+      emit({ k: kind, t, ...(m.length && { m }), ...(kind === 'li' && item !== undefined && { n: item }) });
     }
     text = ''; marks = [];
   };
@@ -91,8 +93,19 @@ export function walkBody(
       return;
     }
 
-    const before = { kind, pre };
-    if (block && !(kind === 'quote' && block === 'p')) kind = block;
+    if (tag === 'sup' || tag === 'sub') {
+      const small = [...(el.textContent ?? '')].map((c) => (tag === 'sup' ? '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ' : '₀₁₂₃₄₅₆₇₈₉₊₋ₙ')['0123456789+-n'.indexOf(c.replace('−', '-'))] ?? '').join('');
+      if (small && small.length === [...(el.textContent ?? '')].length && !el.querySelector('a') && !el.closest('a')) { addText(small); return; }
+    }
+    const before = { kind, pre, item };
+    if (tag === 'li') {
+      fresh = true;
+      const list = el.parentElement;
+      item = list?.localName !== 'ol' ? undefined
+        : Number(el.getAttribute('value')) || (Number(list.getAttribute('start')) || 1) + [...list.children].filter((c) => c.localName === 'li').indexOf(el);
+    }
+    // A paragraph in a list item or a quote takes its look. Only the first one in an item gets the number.
+    if (block && !(block === 'p' && (kind === 'quote' || (kind === 'li' && fresh)))) kind = block;
     else if (tag === 'dt') kind = 'h3';
     if (tag === 'pre') pre = true;
     if ((tag === 'td' || tag === 'th') && text.trim()) addText(' · ');
@@ -103,7 +116,7 @@ export function walkBody(
       : (tag === 'sup' && (el.querySelector('a') || el.closest('a'))) || /\bnoteref\b/.test(el.getAttribute('epub:type') ?? '') ? 's' : null;
     if (style && text.length > from) marks.push([from, text.length, style]);
     if (isBlock) flush();
-    kind = before.kind; pre = before.pre;
+    kind = before.kind; pre = before.pre; item = before.item;
   };
   visit(body);
   flush();

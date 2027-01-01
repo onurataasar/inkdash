@@ -11,6 +11,8 @@ export interface Block {
   k: BlockKind;
   t: string;
   m?: Mark[];
+  /** Number of a numbered list's item. */
+  n?: number;
   /** Asset name, for images. */
   src?: string;
 }
@@ -41,9 +43,13 @@ export interface BookMeta {
   openedAt?: number;
   /** Word index the reader is at. */
   position: number;
+  /** Word at which the book itself begins, after notes about the file. */
+  start?: number;
   /** PDF page last shown; needed because scanned pages have no words. */
   page?: number;
   finished?: boolean;
+  /** Chapter list the reader chose: the book's own, or one made from the text. */
+  contents?: 'book' | 'text';
   /** Title of the chapter at `position`, for the library. */
   chapter?: string;
 }

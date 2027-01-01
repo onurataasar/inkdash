@@ -2,7 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { gunzip } from 'node:zlib';
-import { readCatalog, searchCatalog, type FreeBook } from '../src/core/catalog';
+import { Catalog, readCatalog, type FreeBook, type Shelf } from '../src/core/catalog';
 
 const SITE = 'https://www.gutenberg.org';
 const WEEK = 7 * 24 * 3600_000;
@@ -15,7 +15,10 @@ const MAX_BOOK = 300 * 1024 * 1024;
  * https://www.gutenberg.org/policy/robot_access
  */
 export class Gutenberg {
-  private books?: Promise<FreeBook[]>;
+  private catalog?: Promise<Catalog>;
+  private covers = new Map<number, Promise<Uint8Array | null>>();
+  private lanes: Promise<unknown>[] = [Promise.resolve(), Promise.resolve(), Promise.resolve()];
+  private lane = 0;
   constructor(private file: string, private agent: string, private get: typeof fetch = fetch, private site = SITE) {}
 
   private async fetch(url: string): Promise<Response> {
@@ -48,12 +51,49 @@ export class Gutenberg {
 
   /** Gets the list ready and says how many books it has. */
   async prepare(): Promise<number> {
-    this.books ??= this.load();
-    try { return (await this.books).length; } catch (e) { this.books = undefined; throw e; }
+    this.catalog ??= this.load().then((books) => new Catalog(books));
+    try { return (await this.catalog).books.length; } catch (e) { this.catalog = undefined; throw e; }
   }
   async search(query: string): Promise<FreeBook[]> {
     await this.prepare();
-    return searchCatalog(await this.books!, String(query).slice(0, 200));
+    return (await this.catalog!).search(String(query).slice(0, 200));
+  }
+  async shelves(): Promise<Shelf[]> {
+    await this.prepare();
+    return (await this.catalog!).shelves();
+  }
+
+  /**
+   * The cover picture of a book, or null. Covers are asked for one by one as
+   * they come into view, three at a time at most, and are kept on disk.
+   */
+  cover(id: number): Promise<Uint8Array | null> {
+    if (!Number.isInteger(id) || id <= 0) return Promise.resolve(null);
+    let job = this.covers.get(id);
+    if (!job) {
+      const n = this.lane++ % this.lanes.length;
+      job = this.readCover(id).then((kept) => {
+        if (kept) return kept;
+        const next = this.lanes[n].then(() => this.fetchCover(id));
+        this.lanes[n] = next;
+        return next;
+      });
+      this.covers.set(id, job);
+    }
+    return job;
+  }
+  private coverFile(id: number) { return path.join(path.dirname(this.file), 'covers', `${id}.jpg`); }
+  private readCover(id: number) { return fs.readFile(this.coverFile(id)).then((d) => new Uint8Array(d), () => null); }
+  private async fetchCover(id: number): Promise<Uint8Array | null> {
+    try {
+      const res = await this.fetch(`/cache/epub/${id}/pg${id}.cover.medium.jpg`);
+      if (!res.ok) return null;
+      const data = new Uint8Array(await res.arrayBuffer());
+      if (data[0] !== 0xff || data[1] !== 0xd8 || data.length > 2_000_000) return null;
+      await fs.mkdir(path.dirname(this.coverFile(id)), { recursive: true });
+      await fs.writeFile(this.coverFile(id), data);
+      return data;
+    } catch { this.covers.delete(id); return null; } // Offline: ask again next time.
   }
   async book(id: number): Promise<Uint8Array> {
     if (!Number.isInteger(id) || id <= 0) throw new Error('Bad book number');

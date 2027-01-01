@@ -5,11 +5,13 @@ contextBridge.exposeInMainWorld('store', Object.fromEntries(
   STORE_METHODS.map((m) => [m, (...args: unknown[]) => ipcRenderer.invoke(`store:${m}`, ...args)]),
 ));
 contextBridge.exposeInMainWorld('desktop', {
-  frame: (dark: boolean, background: string) => ipcRenderer.send('frame', dark, background),
+  frame: (dark: boolean, background: string, bar: string, symbols: string) => ipcRenderer.send('frame', dark, background, bar, symbols),
   autoUpdate: (on: boolean) => ipcRenderer.send('update:auto', on),
   installUpdate: () => ipcRenderer.send('update:install'),
   freeBooks: () => ipcRenderer.invoke('free:prepare'),
   findFree: (query: string) => ipcRenderer.invoke('free:search', query),
+  freeShelves: () => ipcRenderer.invoke('free:shelves'),
+  freeCover: (id: number) => ipcRenderer.invoke('free:cover', id),
   getFree: (id: number) => ipcRenderer.invoke('free:book', id),
   watchFolder: (found: (name: string, data: Uint8Array) => void) => {
     ipcRenderer.removeAllListeners('folder:file');

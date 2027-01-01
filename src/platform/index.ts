@@ -1,5 +1,5 @@
 import type { BookContent, BookMeta } from '../core/model';
-import type { FreeBook } from '../core/catalog';
+import type { FreeBook, Shelf } from '../core/catalog';
 import type { NewBook } from '../core/import';
 import type { Note } from '../core/notes';
 import type { Settings } from '../core/settings';
@@ -28,8 +28,8 @@ export interface Store {
 
 /** Things only the desktop window can do. */
 export interface Desktop {
-  /** Matches the window frame to the theme. */
-  frame(dark: boolean, background: string): void;
+  /** Matches the window to the theme: its background, and the bar and symbols of the window buttons. */
+  frame(dark: boolean, background: string, bar: string, symbols: string): void;
   autoUpdate(on: boolean): void;
   /** Calls back with the version once an update is downloaded. */
   onUpdate(ready: (version: string) => void): () => void;
@@ -37,6 +37,10 @@ export interface Desktop {
   /** Gets Project Gutenberg's list ready and returns its length. */
   freeBooks(): Promise<number>;
   findFree(query: string): Promise<FreeBook[]>;
+  /** Recommended free books. */
+  freeShelves(): Promise<Shelf[]>;
+  /** A JPEG, or null when there is no cover. */
+  freeCover(id: number): Promise<Uint8Array | null>;
   /** The EPUB of a free book. */
   getFree(id: number): Promise<Uint8Array>;
   /** Starts watching the folder picked before, if any, and returns its path. */

@@ -1,4 +1,6 @@
 import chardet from 'chardet';
+import { contentsFromText } from './contents';
+import { isHeading } from './headings';
 import { ContentBuilder, ImportError, countWords, type ParsedBook } from './model';
 
 export function decodeText(data: Uint8Array): string {
@@ -15,16 +17,6 @@ export function decodeText(data: Uint8Array): string {
       return new TextDecoder('windows-1252').decode(data);
     }
   }
-}
-
-const NUMBERED = String.raw`(?:\d{1,3}|[ivxlcdm]{1,8}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:thir|four|fif|six|seven|eigh|nine)teen|twenty(?:[- ]\w+)?|the \w+)`;
-const HEADING = new RegExp(
-  String.raw`^(?:(?:chapter|part|book|volume|act|scene|letter|stave|bölüm|kısım|kisim|cilt|kapitel|chapitre|capítulo)\s+${NUMBERED}\b.{0,70}` +
-  String.raw`|(?:\d{1,3}|[\p{L}]+)\.?\s+(?:bölüm|kısım)\b.{0,60}` +
-  String.raw`|(?:prologue|epilogue|preface|foreword|introduction|afterword|önsöz|sonsöz|giriş|prolog|epilog)[.:]?)$`, 'iu');
-
-export function isHeading(line: string): boolean {
-  return line.length <= 90 && HEADING.test(line.trim());
 }
 
 /** Groups lines to paragraphs, for files wrapped at a fixed width as well. */
@@ -75,6 +67,8 @@ export function parseTxt(data: Uint8Array, fileName: string): ParsedBook {
   const fromName = fileName.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
   const bracket = head.trimStart().match(/^\[(.+?) by (.+?)(?: \d{4})?\]/);
   const content = b.finish();
+  const toc = contentsFromText(content);
+  if (toc.length) content.toc = toc;
   if (countWords(text) === 0) throw new ImportError('This file has no text in it.');
   return {
     title: field('Title') ?? bracket?.[1] ?? fromName,

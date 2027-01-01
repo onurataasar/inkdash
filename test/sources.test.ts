@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { expect, it, vi } from 'vitest';
 import { WatchedFolder } from '../electron/folder';
 import { Gutenberg } from '../electron/gutenberg';
-import { authorName, parseCsv, readCatalog, searchCatalog } from '../src/core/catalog';
+import { Catalog, authorName, parseCsv, readCatalog } from '../src/core/catalog';
 
 const CSV = `Text#,Type,Issued,Title,Language,Authors,Subjects,LoCC,Bookshelves\r
 42,Text,1998,"Emma's ""Guide"", revised",en,"Doe, John, 1800-1870",x,P,\r
@@ -25,11 +25,14 @@ it('reads the catalogue', () => {
   expect(authorName('Homer, 751? BCE-651? BCE')).toBe('Homer');
 });
 it('finds books by title and author, the exact title first', () => {
-  const books = readCatalog(CSV);
-  expect(searchCatalog(books, 'emma').map((b) => b.id)).toEqual([158, 42]);
-  expect(searchCatalog(books, 'bronte')[0].id).toBe(768);
-  expect(searchCatalog(books, 'austen pride')[0].id).toBe(1342);
-  expect(searchCatalog(books, '  ')).toEqual([]);
+  const c = new Catalog(readCatalog(CSV));
+  expect(c.search('emma').map((b) => b.id)).toEqual([158, 42]);
+  expect(c.search('bronte')[0].id).toBe(768);
+  expect(c.search('austen pride')[0].id).toBe(1342);
+  expect(c.search('  ')).toEqual([]);
+  expect(c.shelves().flatMap((x) => x.books.map((b) => b.id)).sort()).toEqual([1342, 768]);
+  const dunes = new Catalog([{ id: 1, title: 'Chronicle of Aescendune', author: 'A', lang: 'en' }, { id: 2, title: 'Janet of the Dunes', author: 'B', lang: 'en' }, { id: 3, title: 'The Dune Country', author: 'C', lang: 'en' }]);
+  expect(dunes.search('dune').map((b) => b.id)).toEqual([3, 2, 1]);
 });
 it('fetches the list once, keeps an old one when offline, and only takes EPUBs', async () => {
   const file = path.join(await dir(), 'g', 'c.gz');
@@ -47,6 +50,13 @@ it('fetches the list once, keeps an old one when offline, and only takes EPUBs',
   expect((await g.book(158)).length).toBe(4);
   await expect(g.book(42)).rejects.toThrow();
   await expect(g.book(-1)).rejects.toThrow();
+  const jpeg = vi.fn(async (u: string | URL | Request) => (String(u).includes('/7/') ? new Response('', { status: 404 }) : new Response(new Uint8Array([0xff, 0xd8, 1]))));
+  expect((await new Gutenberg(file, 'test', jpeg as typeof fetch).cover(5))?.length).toBe(3);
+  const again = new Gutenberg(file, 'test', jpeg as typeof fetch);
+  expect((await again.cover(5))?.length).toBe(3);
+  expect(await again.cover(7)).toBe(null);
+  await again.cover(7);
+  expect(jpeg).toHaveBeenCalledTimes(2);
   const offline = vi.fn(async () => { throw new Error('offline'); });
   const { utimes } = await import('node:fs/promises');
   await utimes(file, 1, 1);

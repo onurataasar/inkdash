@@ -1,15 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { chapterEnd, flattenWords, tocAt, type BookContent, type BookMeta } from '../core/model';
+import { contentsFromText, poorContents } from '../core/contents';
+import { Finder, type Match } from '../core/find';
+import { chapterName } from '../core/text';
+import { chapterEnd, flattenWords, sectionAt, tocAt, type BookContent, type BookMeta } from '../core/model';
 import { pageOf } from '../core/pdf-text';
 import { formatMinutes } from '../core/rsvp';
-import { PAGE_SIZE, type Settings } from '../core/settings';
+import type { Settings } from '../core/settings';
 import { makeNote, sentenceRange, toggleNote, wordBeforeReaction, type Note } from '../core/notes';
 import { dayKey, pageTime } from '../core/stats';
 import { store } from '../platform';
 import type { Mode, SetSettings } from './App';
 import { FastMode } from './FastMode';
 import { Icon } from './Icon';
-import { PageMode } from './PageMode';
+import { BookMode } from './BookMode';
+import { FindPanel } from './FindPanel';
+import { Lightbox } from './Lightbox';
+import { typing } from './keys';
+import { pageOfWord, type Numbers } from './pages';
 import { NoteList } from './Saved';
 import { PdfMode } from './PdfMode';
 import { SettingsPanel } from './SettingsPanel';
@@ -29,10 +36,10 @@ function selectedWords(): [number, number] | null {
 export interface Place { word: number; page?: number }
 
 export function Reader({ book, startMode, startWord, notify, settings, change, update, close }: Props) {
-  const [content, setContent] = useState<BookContent | null>(null);
+  const [raw, setContent] = useState<BookContent | null>(null);
   const [failed, setFailed] = useState(false);
   const [mode, setMode] = useState<Mode>(startMode);
-  const [panel, setPanel] = useState<'toc' | 'settings' | null>(null);
+  const [panel, setPanel] = useState<'toc' | 'settings' | 'find' | null>(null);
   const [playing, setPlaying] = useState(false);
   const [place, setPlace] = useState<Place>(startWord === undefined ? { word: book.position, page: book.page } : { word: startWord });
   /** Changes when something other than the mode itself moved the place. */
@@ -46,9 +53,21 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
     store.content(book.id).then(setContent, () => setFailed(true));
     void store.notes(book.id).then(setNotes);
   }, [book.id]);
-  const words = useMemo(() => content && flattenWords(content), [content]);
+  const words = useMemo(() => raw && flattenWords(raw), [raw]);
+  // Some books come without a usable chapter list. Then one is made from the text.
+  const made = useMemo(() => (raw ? contentsFromText(raw) : []), [raw]);
+  const choice = book.contents ?? (raw && made.length >= 2 && (book.format === 'txt' || (made.length > raw.toc.length && poorContents(raw))) ? 'text' : 'book');
+  const content = useMemo(() => raw && (choice === 'text' ? { ...raw, toc: made } : raw), [raw, made, choice]);
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<Match | null>(null);
+  const finder = useMemo(() => (raw && panel === 'find' ? new Finder(raw) : null), [raw, panel === 'find']);
+  const [numbers, setNumbers] = useState<Numbers>([]);
+  const [picture, setPicture] = useState('');
+  /** Words on the open pages, in page mode. */
+  const [open, setOpen] = useState<[number, number]>([0, 0]);
+  const shown = useCallback((a: number, b: number) => setOpen((o) => (o[0] === a && o[1] === b ? o : [a, b])), []);
 
-  const chapter = content ? content.toc[tocAt(content, place.word)]?.title ?? '' : undefined;
+  const chapter = content ? chapterName(content.toc[tocAt(content, place.word)]?.title ?? '', book.lang) : undefined;
   const chapterRef = useRef(chapter);
   chapterRef.current = chapter;
 
@@ -64,10 +83,10 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
     timer.current = undefined;
     const l = latest.current;
     latest.current = null;
-    if (l) update(book.id, { position: l.place.word, page: l.place.page, finished: l.finished, openedAt: Date.now(), chapter: chapterRef.current });
+    if (l) update(book.id, { position: l.place.word, page: l.place.page, ...(l.finished && { finished: true }), openedAt: Date.now(), chapter: chapterRef.current });
   }, [book.id, update]);
   const save = useCallback((next: Place, finished?: boolean) => {
-    latest.current = { place: next, finished: finished ?? latest.current?.finished };
+    latest.current = { place: next, finished: finished || latest.current?.finished };
     timer.current ??= setTimeout(flush, 1000);
   }, [flush]);
   useEffect(() => {
@@ -107,9 +126,18 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
     void store.saveNotes(book.id, next);
     notify(kind === 'bookmark' ? (added ? 'Bookmark added' : 'Bookmark removed') : added ? 'Sentence saved' : 'Sentence removed');
   };
+  const bookmark = () => {
+    // On open pages the button stands for any bookmark on them, as the ribbon does.
+    const here = shownMode === 'page' && !original ? notes.filter((n) => n.kind === 'bookmark' && n.from >= open[0] && n.from < open[1]) : [];
+    if (!here.length) { keep('bookmark'); return; }
+    const left = notes.filter((n) => !here.includes(n));
+    setNotes(left);
+    void store.saveNotes(book.id, left);
+    notify('Bookmark removed');
+  };
   const leap = (word: number) => { setOrigin(place); jumpTo(word); setPanel(null); };
-  const saved = useMemo(() => notes.filter((n) => n.kind === 'sentence').map((n): [number, number] => [n.from, n.to]), [notes]);
   const marked = words?.text.length ? sentenceRange(words, place.word) : [0, 0];
+  const isMarked = () => (shownMode === 'page' && !original ? notes.some((n) => n.kind === 'bookmark' && n.from >= open[0] && n.from < open[1]) : isKept('bookmark'));
   const isKept = (kind: Note['kind']) => notes.some((n) => n.kind === kind && n.from < marked[1] && n.to > marked[0]);
   // Once the reader has read on from the new place, the way back goes away.
   const since = useRef(0);
@@ -118,22 +146,28 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
 
   const canFast = !!words && words.text.length > 0;
   const shownMode: Mode = canFast ? mode : 'page';
+  const scanned = !!content && content.words === 0;
+  const original = book.format === 'pdf' && (settings.pdfView === 'original' || scanned);
+  const show = (name: 'toc' | 'settings' | 'find') => { setPlaying(false); setPanel((x) => (x === name ? null : name)); };
   const swap = useCallback((m: Mode) => { setPlaying(false); setMode(m); setJump((j) => j + 1); }, []);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if ((e.target as Element).matches('input:not([type=range]), select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector('dialog[open]')) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); if (!scanned) { setPlaying(false); setPanel('find'); } return; }
+      if (e.key === 'Escape' && panel) { setPanel(null); return; }
+      if (typing(e)) return;
       if (e.key === 'Escape') {
-        if (panel) setPanel(null);
-        else if (document.fullscreenElement) void document.exitFullscreen();
+        if (document.fullscreenElement) void document.exitFullscreen();
         else if (playing) setPlaying(false);
         else close();
       } else if (e.key === 'Tab') return;
       else if (e.key === 'm' || e.key === 'M') { if (canFast) swap(shownMode === 'fast' ? 'page' : 'fast'); }
-      else if (e.key === 'c' || e.key === 'C') { setPlaying(false); setPanel((x) => (x === 'toc' ? null : 'toc')); }
+      else if (e.key === 'c' || e.key === 'C') show('toc');
       else if (e.key === 's' || e.key === 'S') { if (!e.repeat) keep('sentence'); }
-      else if (e.key === 'b' || e.key === 'B') { if (!e.repeat) keep('bookmark'); }
+      else if (e.key === 'b' || e.key === 'B') { if (!e.repeat) bookmark(); }
       else if ((e.key === 'p' || e.key === 'P') && shownMode === 'fast') change({ showPage: !settings.showPage });
+      else if ((e.key === 't' || e.key === 'T') && shownMode === 'fast') change({ keepText: !settings.keepText });
       else if (e.key === 'F11' || e.key === 'f' || e.key === 'F') {
         e.preventDefault();
         void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
@@ -150,12 +184,14 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
   if (!content || !words) return <div className="reader" />;
 
   const entry = tocAt(content, place.word);
-  const scanned = content.words === 0;
   const pages = content.pageStarts?.length ?? 1;
   const at = scanned ? (place.page ?? 0) / Math.max(1, pages - 1) : place.word / Math.max(1, content.words - 1);
 
-  const original = book.format === 'pdf' && (settings.pdfView === 'original' || scanned);
-  const size = (by: number) => change({ pageSize: Math.max(PAGE_SIZE.min, Math.min(PAGE_SIZE.max, settings.pageSize + by)) });
+  const pageLabel = (word: number) => {
+    if (content.pageStarts) return `p. ${pageOf(content, word) + 1}`;
+    const n = pageOfWord(content, numbers, sectionAt(content, word), word);
+    return n === null ? `${Math.floor((word / content.words) * 100)}%` : `p. ${n}`;
+  };
   const progress = (
     <div className="progress">
       <span>{Math.floor(at * 100)}%{shownMode === 'page' && ' read'}</span>
@@ -175,33 +211,33 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
   return (
     <div className="reader" data-playing={playing} data-mode={shownMode}>
       <header className="bar-top">
-        <button className="round" aria-label="Back to library" title="Back to library (Esc)" onClick={close}><Icon name="back" size={22} /></button>
-        <div className="name"><span lang={book.lang}>{book.title}</span> <span className="chap" lang={book.lang}>{chapter}</span></div>
-        {shownMode === 'fast' ? (
-          <div className="row colour" role="group" aria-label="Colour">
-            <span>Colour</span>
+        <div className="side"><button className="btn back" title="Back to library (Esc)" aria-label="Back to library" onClick={close}><Icon name="back" size={22} /><span>Library</span></button></div>
+        <div className="titles">
+          <strong lang={book.lang} title={book.title}>{book.title}</strong>
+          <button className="chap" title="Contents and saved (C)" aria-expanded={panel === 'toc'} onClick={() => show('toc')}><span lang={chapter ? book.lang : undefined}>{chapter || 'Contents'}</span><Icon name="down" size={16} /></button>
+        </div>
+        <div className="side end">
+          {shownMode === 'fast' && <div className="row colour" role="group" aria-label="Colour">
             <button className="btn" aria-pressed={settings.highlight === 'letter'} onClick={() => change({ highlight: 'letter' })}>One letter</button>
             <button className="btn" aria-pressed={settings.highlight === 'all'} onClick={() => change({ highlight: 'all' })}>Every word</button>
+          </div>}
+          <div className="tools">
+            {shownMode === 'fast' && <>
+              <button className="icon" aria-label="Keep the text visible" title="Keep the text visible while playing (T)" aria-pressed={settings.keepText} onClick={() => change({ keepText: !settings.keepText })}><Icon name="text" /></button>
+              <button className="icon" aria-label="Show the page" title="Show the page beside the word (P)" aria-pressed={settings.showPage} onClick={() => change({ showPage: !settings.showPage })}><Icon name="book" /></button>
+            </>}
+            {!scanned && <>
+              <button className="icon" aria-label="Search in this book" title="Search in this book (Ctrl+F)" aria-expanded={panel === 'find'} onClick={() => show('find')}><Icon name="search" /></button>
+              <button className="icon" aria-label="Save sentence" title="Save sentence (S)" aria-pressed={isKept('sentence')} onPointerDown={(e) => e.preventDefault()} onClick={() => keep('sentence')}><Icon name="quote" /></button>
+              <button className="icon" aria-label="Bookmark" title="Bookmark (B)" aria-pressed={isMarked()} onClick={bookmark}><Icon name="bookmark" /></button>
+            </>}
+            <button className="icon" aria-label="Reading settings" title="Text and page settings" aria-expanded={panel === 'settings'} onClick={() => show('settings')}><b aria-hidden="true">Aa</b></button>
+            <button className="icon" aria-label="Full screen" title="Full screen (F)" onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}><Icon name="full" /></button>
           </div>
-        ) : !original && (
-          <div className="row">
-            <button className="round small" aria-label="Smaller text" onClick={() => size(-1)}>A</button>
-            <button className="round large" aria-label="Larger text" onClick={() => size(1)}>A</button>
-          </div>
-        )}
-        <div className="row tools">
-          {shownMode === 'fast' && <button className="icon" aria-label="Show the page" title="Show the page (P)" aria-pressed={settings.showPage} onClick={() => change({ showPage: !settings.showPage })}><Icon name="book" /></button>}
-          {!scanned && <>
-            <button className="icon" aria-label="Save sentence" title="Save sentence (S)" aria-pressed={isKept('sentence')} onPointerDown={(e) => e.preventDefault()} onClick={() => keep('sentence')}><Icon name="quote" /></button>
-            <button className="icon" aria-label="Bookmark" title="Bookmark (B)" aria-pressed={isKept('bookmark')} onClick={() => keep('bookmark')}><Icon name="bookmark" /></button>
-          </>}
-          <button className="icon" aria-label="Contents" title="Contents and saved (C)" aria-expanded={panel === 'toc'} onClick={() => { setPlaying(false); setPanel(panel === 'toc' ? null : 'toc'); }}><Icon name="list" /></button>
-          <button className="icon" aria-label="Reading settings" title="Reading settings" aria-expanded={panel === 'settings'} onClick={() => { setPlaying(false); setPanel(panel === 'settings' ? null : 'settings'); }}><Icon name="sliders" /></button>
-          <button className="icon" aria-label="Full screen" title="Full screen (F)" onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}><Icon name="full" /></button>
+          {shownMode === 'fast'
+            ? <button className="btn swap" aria-label="Switch to pages" title="Switch to pages (M)" onClick={() => swap('page')}><Icon name="book" /><span>Pages</span></button>
+            : canFast && <button className="btn primary swap" aria-label="Read fast from here" title="Read fast from here (M)" onClick={() => swap('fast')}><Icon name="play" /><span>Read fast</span></button>}
         </div>
-        {shownMode === 'fast'
-          ? <button className="link" title="Switch mode (M)" onClick={() => swap('page')}>Switch to pages</button>
-          : canFast && <button className="btn primary" title="Switch mode (M)" onClick={() => swap('fast')}><Icon name="play" />Read fast from here</button>}
       </header>
 
       {shownMode === 'fast'
@@ -209,7 +245,8 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
             playing={playing} setPlaying={setPlaying} move={moveWord} read={read} progress={progress} />
         : original
           ? <PdfMode id={book.id} content={content} place={place} jump={jump} move={move} turned={turned} />
-          : <PageMode id={book.id} content={content} words={words} lang={book.lang} start={place.word} jump={jump} settings={settings} move={moveWord} turned={turned} saved={saved} />}
+          : <BookMode id={book.id} content={content} words={words} lang={book.lang} start={place.word} jump={jump} settings={settings} done={at} notes={notes} found={found}
+              move={moveWord} turned={turned} shown={shown} numbered={setNumbers} zoom={setPicture} />}
 
       {shownMode === 'page' && <footer className="bar-bottom">{progress}</footer>}
 
@@ -220,8 +257,10 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
         </div>
       )}
       {panel && <div className="scrim" onClick={() => setPanel(null)} />}
+      {picture && <Lightbox src={picture} close={() => setPicture('')} />}
+      {panel === 'find' && finder && <FindPanel finder={finder} query={query} setQuery={(q) => { setQuery(q); setFound(null); }} page={pageLabel} open={(m) => { setFound(m); leap(m.word); }} />}
       {panel === 'toc' && (
-        <aside className="panel" aria-label="Contents">
+        <aside className="panel contents" aria-label="Contents">
           <div className="seg" role="group" aria-label="List">
             <button aria-pressed={tab === 'toc'} onClick={() => setTab('toc')}>Contents</button>
             <button aria-pressed={tab === 'saved'} onClick={() => setTab('saved')}>Saved</button>
@@ -229,12 +268,15 @@ export function Reader({ book, startMode, startWord, notify, settings, change, u
           {tab === 'saved' && (notes.length
             ? <NoteList notes={notes} open={(n) => leap(n.from)} remove={(n) => { const left = notes.filter((x) => x.id !== n.id); setNotes(left); void store.saveNotes(book.id, left); }} />
             : <p className="hint">Press S to save the sentence you are reading, or B to bookmark your place.</p>)}
+          {tab === 'toc' && made.length >= 2 && raw && raw.toc.length > 0 && book.format !== 'txt' && (choice === 'text' || poorContents(raw)) && <p className="hint swapper">
+            {choice === 'text' ? 'Made from the text.' : 'The book’s own list.'} <button className="link" onClick={() => update(book.id, { contents: choice === 'text' ? 'book' : 'text' })}>{choice === 'text' ? 'Use the book’s own' : 'Make one from the text'}</button>
+          </p>}
           {tab === 'toc' && <>{content.toc.length === 0 && <p className="hint">This book has no chapter list. Use the bar at the bottom to move around.</p>}
           <ol className="toc">
             {content.toc.map((t, i) => (
               <li key={i}><button aria-current={i === entry} style={{ paddingLeft: 12 + Math.min(t.depth, 4) * 16 }}
                 ref={i === entry ? (el) => el?.scrollIntoView({ block: 'center' }) : undefined}
-                onClick={() => leap(Math.min(t.word, Math.max(0, content.words - 1)))}>{t.title}</button></li>
+                onClick={() => leap(Math.min(t.word, Math.max(0, content.words - 1)))}>{chapterName(t.title, book.lang)}</button></li>
             ))}
           </ol></>}
         </aside>

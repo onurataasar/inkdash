@@ -1,4 +1,17 @@
 export const THEMES = [['inkdash', 'Inkdash'], ['press', 'Press'], ['marker', 'Marker'], ['paper', 'Paper'], ['night', 'Night']] as const;
+/** Reading fonts that come with the app. 'serif' and 'sans' are the names version 0.1 saved. */
+export const FONTS: readonly [id: string, name: string, family: string][] = [
+  ['serif', 'Newsreader', "'Newsreader Variable'"], ['literata', 'Literata', "'Literata Variable'"],
+  ['garamond', 'EB Garamond', "'EB Garamond Variable'"], ['lora', 'Lora', "'Lora Variable'"],
+  ['sans', 'Atkinson Hyperlegible', "'Atkinson Hyperlegible Next Variable'"], ['inter', 'Inter', "'Inter Variable'"],
+  ['lexend', 'Lexend', "'Lexend Variable'"], ['dyslexic', 'OpenDyslexic', "'OpenDyslexic'"],
+];
+export function fontFamily(font: string): string {
+  if (font === 'display') return 'var(--font-display)';
+  if (font.startsWith('local:')) return `${JSON.stringify(font.slice(6))}, var(--font-page)`;
+  return `${(FONTS.find(([id]) => id === font) ?? FONTS[0])[2]}, serif`;
+}
+
 /** Where the word can go, as parts of the reading area's width and height. */
 export const WORD_AREA = { x: [0.2, 0.8], y: [0.1, 0.9] } as const;
 
@@ -19,16 +32,24 @@ export interface Settings {
   pauses: boolean;
   ramp: boolean;
   pageSize: number;
-  pageFont: 'sans' | 'serif';
+  /** An entry of FONTS, or `local:` and the name of a font on this computer. */
+  pageFont: string;
+  /** Font of the word in fast mode, in the same form. */
+  fastFont: string;
+  /** Keep the text around the word visible while it plays. */
+  keepText: boolean;
+  pageTurn: 'book' | 'off';
   lineHeight: number;
   columns: 'auto' | 'one';
   pdfView: 'original' | 'text';
   autoUpdate: boolean;
+  /** Books that were finished and then removed from the library. */
+  finishedRemoved: number;
   sort: 'recent' | 'added' | 'title' | 'author';
 }
 export const DEFAULTS: Settings = {
-  theme: 'inkdash', openIn: 'fast', wpm: 300, chunk: 1, highlight: 'letter', fastScale: 1, wordX: 0.5, wordY: 0.42, showPage: false, autoUpdate: true, pauses: true, ramp: true,
-  pageSize: 21, pageFont: 'serif', lineHeight: 1.55, columns: 'auto', pdfView: 'original', sort: 'recent',
+  theme: 'inkdash', openIn: 'fast', wpm: 300, chunk: 1, highlight: 'letter', fastScale: 1, wordX: 0.5, wordY: 0.42, showPage: false, autoUpdate: true, finishedRemoved: 0, pauses: true, ramp: true,
+  pageSize: 21, pageFont: 'serif', fastFont: 'display', keepText: true, pageTurn: 'book', lineHeight: 1.55, columns: 'auto', pdfView: 'original', sort: 'recent',
 };
 export const PAGE_SIZE = { min: 15, max: 34 };
 

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ContentBuilder, countWords, flattenWords, sectionAt } from '../src/core/model';
 import { Pace, chunkEnd, endsSentence, focusIndex, nextSentence, previousSentence, splitAtFocus } from '../src/core/rsvp';
 import { withDefaults } from '../src/core/settings';
-import { decodeText, isHeading, paragraphs, parseTxt } from '../src/core/txt';
+import { isHeading } from '../src/core/headings';
+import { decodeText, paragraphs, parseTxt } from '../src/core/txt';
 import { buildPdfContent, pageOf, toLines, type Line } from '../src/core/pdf-text';
 
 const flat = (...blocks: string[]) => {

@@ -9,8 +9,8 @@ for (const dir of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) {
   if (existsSync(from)) cpSync(from, `dist/pdfjs/${dir}`, { recursive: true });
 }
 mkdirSync('dist/licences', { recursive: true });
-for (const font of ['gabarito', 'atkinson-hyperlegible-next', 'newsreader']) {
-  cpSync(`node_modules/@fontsource-variable/${font}/LICENSE`, `dist/licences/${font}.txt`);
+for (const font of ['gabarito', 'atkinson-hyperlegible-next', 'newsreader', 'literata', 'eb-garamond', 'lora', 'inter', 'lexend', 'opendyslexic']) {
+  cpSync(`node_modules/${font === 'opendyslexic' ? '@fontsource' : '@fontsource-variable'}/${font}/LICENSE`, `dist/licences/${font}.txt`);
 }
 for (const name of ['main', 'preload']) {
   await build({

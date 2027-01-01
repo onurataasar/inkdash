@@ -17,6 +17,9 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: t
 const dist = path.join(__dirname, '..', 'dist');
 let win: BrowserWindow | null = null;
 let background = '#2b0f19';
+// The app's own bar is the title bar. Windows still draws its real buttons on it.
+const ownBar = process.platform !== 'darwin';
+let controls = { color: '#421a29', symbolColor: '#f8e4e4', height: 60 };
 // Books belong to a profile. There is one local profile until accounts exist.
 const store = new FileStore(path.join(app.getPath('userData'), 'profiles', 'local'));
 const free = new Gutenberg(path.join(app.getPath('userData'), 'gutenberg', 'catalog.csv.gz'),
@@ -30,7 +33,7 @@ function savedBounds() {
     const b = JSON.parse(fs.readFileSync(boundsFile, 'utf8'));
     const a = screen.getDisplayMatching(b).workArea;
     const visible = b.x < a.x + a.width - 100 && b.x + b.width > a.x + 100 && b.y >= a.y - 10 && b.y < a.y + a.height - 100;
-    return visible ? b : { dark: b.dark, background: b.background };
+    return visible ? b : { dark: b.dark, background: b.background, controls: b.controls };
   } catch { return {}; }
 }
 
@@ -38,15 +41,17 @@ function createWindow() {
   const saved = savedBounds();
   nativeTheme.themeSource = saved.dark === false ? 'light' : 'dark';
   background = saved.background ?? background;
+  controls = { ...controls, ...saved.controls };
   win = new BrowserWindow({
     width: 1240, height: 820, ...saved, minWidth: 720, minHeight: 540, title: 'Inkdash', show: false,
     backgroundColor: background,
+    ...(ownBar && { titleBarStyle: 'hidden', titleBarOverlay: controls }),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   if (saved.maximized) win.maximize();
   win.once('ready-to-show', () => win?.show());
   win.on('close', () => {
-    if (win) fs.writeFileSync(boundsFile, JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized(), dark: nativeTheme.themeSource === 'dark', background }));
+    if (win) fs.writeFileSync(boundsFile, JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized(), dark: nativeTheme.themeSource === 'dark', background, controls }));
   });
   win.on('closed', () => { win = null; folder.stop(); });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -61,7 +66,7 @@ else {
   void app.whenReady().then(() => {
     if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
     session.defaultSession.setSpellCheckerLanguages([]); // It would download dictionaries from Google.
-    session.defaultSession.setPermissionRequestHandler((_wc, permission, done) => done(permission === 'fullscreen'));
+    session.defaultSession.setPermissionRequestHandler((_wc, permission, done) => done(['fullscreen', 'local-fonts', 'screen-wake-lock'].includes(permission)));
     protocol.handle('app', (req) => {
       const file = path.normalize(path.join(dist, decodeURIComponent(new URL(req.url).pathname)));
       if (!file.startsWith(dist + path.sep)) return new Response('Not found', { status: 404 });
@@ -72,14 +77,19 @@ else {
     for (const m of STORE_METHODS) {
       ipcMain.handle(`store:${m}`, (_e, ...args) => api[m](...args));
     }
-    ipcMain.on('frame', (_e, dark: unknown, colour: unknown) => {
-      if (typeof colour !== 'string' || !/^#(?:[0-9a-f]{3}){1,2}$/i.test(colour)) return;
+    ipcMain.on('frame', (_e, dark: unknown, colour: unknown, bar: unknown, symbols: unknown) => {
+      const ok = (c: unknown): c is string => typeof c === 'string' && /^#(?:[0-9a-f]{3}){1,2}$/i.test(c);
+      if (!ok(colour) || !ok(bar) || !ok(symbols)) return;
       nativeTheme.themeSource = dark === true ? 'dark' : 'light';
       background = colour;
       win?.setBackgroundColor(colour);
+      controls = { ...controls, color: bar, symbolColor: symbols };
+      if (ownBar) win?.setTitleBarOverlay(controls);
     });
     ipcMain.handle('free:prepare', () => free.prepare());
     ipcMain.handle('free:search', (_e, query: string) => free.search(query));
+    ipcMain.handle('free:shelves', () => free.shelves());
+    ipcMain.handle('free:cover', (_e, id: number) => free.cover(id));
     ipcMain.handle('free:book', (_e, id: number) => free.book(id));
     ipcMain.handle('folder:start', async () => { await folder.start(); return folder.path; });
     ipcMain.handle('folder:clear', () => folder.clear());

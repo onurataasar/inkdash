@@ -1,20 +1,46 @@
-import { useEffect, useState } from 'react';
-import type { FreeBook } from '../core/catalog';
+import { useEffect, useRef, useState } from 'react';
+import type { FreeBook, Shelf } from '../core/catalog';
 import { desktop } from '../platform';
 import { Icon } from './Icon';
+import { MadeCover } from './Library';
 
 const names = new Intl.DisplayNames('en', { type: 'language' });
 const language = (code: string) => { try { return names.of(code) ?? code; } catch { return code; } };
 
-/** Searches Project Gutenberg and adds a book with one click. */
-export function FreeBooks({ addFiles }: { addFiles(files: File[]): void }) {
+/** A cover that is only asked for when it comes into view. */
+function FreeCover({ book }: { book: FreeBook }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    let made: string | undefined, gone = false;
+    const o = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      o.disconnect();
+      void desktop.freeCover(book.id).then((d) => {
+        if (gone || !d) return;
+        made = URL.createObjectURL(new Blob([d as BlobPart], { type: 'image/jpeg' }));
+        setUrl(made);
+      });
+    }, { rootMargin: '100px' });
+    o.observe(ref.current!);
+    return () => { gone = true; o.disconnect(); if (made) URL.revokeObjectURL(made); };
+  }, [book.id]);
+  return <div ref={ref}>{url ? <div className="cover"><img src={url} alt="" draggable={false} /></div> : <MadeCover title={book.title} author={book.author} lang={book.lang} seed={book.id * 263} />}</div>;
+}
+
+/** Recommends and searches books of Project Gutenberg, and adds one with a click. */
+export function FreeBooks({ add }: { add(file: File): void }) {
   const [count, setCount] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<FreeBook[] | null>(null);
-  const [state, setState] = useState<Record<number, 'busy' | 'added' | 'failed'>>({});
+  const [shelves, setShelves] = useState<Shelf[]>([]);
+  const [state, setState] = useState<Record<number, 'busy' | 'failed'>>({});
 
-  const prepare = () => { setFailed(false); desktop.freeBooks().then(setCount, () => setFailed(true)); };
+  const prepare = () => {
+    setFailed(false);
+    desktop.freeBooks().then(async (n) => { setShelves(await desktop.freeShelves()); setCount(n); }, () => setFailed(true));
+  };
   useEffect(prepare, []);
   useEffect(() => {
     if (!count || !query.trim()) { setFound(null); return; }
@@ -23,14 +49,28 @@ export function FreeBooks({ addFiles }: { addFiles(files: File[]): void }) {
     return () => { stale = true; clearTimeout(t); };
   }, [count, query]);
 
-  const add = async (b: FreeBook) => {
+  const get = async (b: FreeBook) => {
     setState((s) => ({ ...s, [b.id]: 'busy' }));
     try {
       const data = await desktop.getFree(b.id);
-      addFiles([new File([data as BlobPart], `${b.title}.epub`)]);
-      setState((s) => ({ ...s, [b.id]: 'added' }));
+      add(new File([data as BlobPart], `${b.title}.epub`));
+      setState(({ [b.id]: _, ...rest }) => rest);
     } catch { setState((s) => ({ ...s, [b.id]: 'failed' })); }
   };
+  const grid = (books: FreeBook[]) => (
+    <ul className="grid">
+      {books.map((b) => (
+        <li key={b.id}>
+          <button className="bare" aria-label={`Add ${b.title}`} disabled={state[b.id] === 'busy'} onClick={() => void get(b)}>
+            <FreeCover book={b} />
+            <span className="add" data-state={state[b.id]}>{state[b.id] === 'busy' ? 'Getting it…' : state[b.id] === 'failed' ? 'Failed. Try again' : <><Icon name="plus" size={16} />Add</>}</span>
+          </button>
+          <strong lang={b.lang} title={b.title}>{b.title}</strong>
+          <small>{[b.author, b.lang !== 'en' && language(b.lang)].filter(Boolean).join(', ')}</small>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <main className="free">
@@ -44,17 +84,7 @@ export function FreeBooks({ addFiles }: { addFiles(files: File[]): void }) {
             : <>{count.toLocaleString('en')} books from Project Gutenberg. They are free of copyright in the US. Elsewhere, check the rules of your country.</>}
       </p>
       {found?.length === 0 && <p className="none">No free book matches “{query.trim()}”.</p>}
-      {found && found.length > 0 && <ul>
-        {found.map((b) => (
-          <li key={b.id}>
-            <span><strong lang={b.lang}>{b.title}</strong><small>{[b.author, b.lang !== 'en' && language(b.lang)].filter(Boolean).join(', ')}</small></span>
-            {state[b.id] === 'failed' && <em role="alert">Download failed</em>}
-            <button className="btn" disabled={state[b.id] === 'busy' || state[b.id] === 'added'} aria-label={`Add ${b.title}`} onClick={() => void add(b)}>
-              {state[b.id] === 'busy' ? 'Getting it…' : state[b.id] === 'added' ? 'Added' : state[b.id] === 'failed' ? 'Try again' : 'Add'}
-            </button>
-          </li>
-        ))}
-      </ul>}
+      {found ? found.length > 0 && grid(found) : shelves.map((s) => <section key={s.name}><h3>{s.name}</h3>{grid(s.books)}</section>)}
     </main>
   );
 }

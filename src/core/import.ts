@@ -1,5 +1,6 @@
 import { ImportError, type BookContent, type BookMeta, type Asset, type Format, type ParsedBook } from './model';
 import { parseEpub } from './epub';
+import { gutenbergStart } from './gutenberg';
 import { parseTxt } from './txt';
 
 export interface NewBook {
@@ -14,7 +15,8 @@ export interface NewBook {
 export function detectFormat(name: string, data: Uint8Array): Format {
   const head = new TextDecoder('latin1').decode(data.subarray(0, 1024));
   if (head.includes('%PDF-')) return 'pdf';
-  if (head.startsWith('PK')) return 'epub';
+  if (head.startsWith('PK') && (/\.epub$/i.test(name) || head.includes('application/epub+zip'))) return 'epub';
+  if (/\.(epub|pdf)$/i.test(name)) throw new ImportError(`This ${name.slice(-4).replace('.', '').toUpperCase()} file is damaged and cannot be opened.`);
   if (/\.(txt|text|md)$/i.test(name)) return 'txt';
   throw new ImportError('Only EPUB, PDF and TXT files can be added.');
 }
@@ -55,12 +57,13 @@ export async function readBook(id: string, name: string, data: Uint8Array, progr
   else if (format === 'epub') parsed = await parseEpub(data, name);
   else parsed = parseTxt(data, name);
   const now = Date.now();
+  const start = format === 'pdf' ? 0 : gutenbergStart(parsed.content, parsed.title);
   const cover = parsed.cover && await thumbnail(parsed.cover);
   return {
     meta: {
       id, format, title: parsed.title || name, author: parsed.author, lang: parsed.lang,
       words: parsed.content.words, pages: parsed.content.pageStarts?.length,
-      cover: cover ? 'cover.jpg' : undefined, addedAt: now, updatedAt: now, position: 0,
+      cover: cover ? 'cover.jpg' : undefined, addedAt: now, updatedAt: now, position: start, start: start || undefined,
     },
     content: parsed.content, original: data, assets: parsed.assets, cover,
   };

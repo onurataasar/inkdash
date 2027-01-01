@@ -2,7 +2,7 @@
 
 A desktop ebook reader built for reading fast. Add EPUB, PDF and TXT files to your library, then read them one to three words at a time with one letter coloured to hold your eye, or as normal pages.
 
-Your books and everything about your reading stay on your computer. There is no account. The app asks GitHub whether there is a newer version, which you can turn off in the settings. If you open Free books, it fetches Project Gutenberg's list of books and the books you add; what you search for stays on your computer.
+Your books and everything about your reading stay on your computer. There is no account. The app asks GitHub whether there is a newer version, which you can turn off in the settings. If you open Free books, it fetches Project Gutenberg's list of books, the covers of the books you see and the books you add; what you search for stays on your computer.
 
 ## Reading
 
@@ -19,6 +19,11 @@ Your books and everything about your reading stay on your computer. There is no 
 | P | Show the page next to the word | |
 | S | Save the sentence | Save the sentence or selection |
 | B | Bookmark | Bookmark |
+| A D | Back or forward word by word (also , and .) | |
+| Page Up, Page Down | Back or forward one page | Turn the page |
+| Mouse wheel | Speed while playing, word by word while paused | Turn the page |
+| T | Keep the text visible while playing | |
+| Ctrl+F | Search in the book | Search in the book |
 | M | Switch mode | Switch mode |
 | C | Contents | Contents |
 | F | Full screen | Full screen |
@@ -60,4 +65,4 @@ Every format is converted to one book model, and a place in a book is a single w
 
 ## Licence
 
-[AGPL-3.0-or-later](LICENSE). Bundled fonts (Gabarito, Atkinson Hyperlegible Next, Newsreader) are under the SIL Open Font License.
+[AGPL-3.0-or-later](LICENSE). Bundled fonts (Gabarito, Atkinson Hyperlegible Next, Newsreader, Literata, EB Garamond, Lora, Inter, Lexend, OpenDyslexic) are under the SIL Open Font License.
